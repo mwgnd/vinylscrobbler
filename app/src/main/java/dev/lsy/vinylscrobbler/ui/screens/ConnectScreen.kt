@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.ButtonVariant
-import dev.lsy.vinylscrobbler.ui.components.CountChip
 import dev.lsy.vinylscrobbler.ui.components.LanguagePicker
 import dev.lsy.vinylscrobbler.ui.components.ServiceKind
 import dev.lsy.vinylscrobbler.ui.components.ServiceMark
@@ -111,7 +110,7 @@ fun ConnectScreen(
             ConnectAccountCard(
                 kind = ServiceKind.LastFm,
                 name = "Last.fm",
-                role = tr("Scrobbles empfangen", "Receive scrobbles"),
+                role = tr("Scrobbles senden", "Send scrobbles"),
                 state = state.lastFm,
                 connectLabel = tr("Mit Last.fm verbinden", "Connect with Last.fm"),
                 connectingLabel = tr("Handshake mit Last.fm …", "Handshake with Last.fm …"),
@@ -120,8 +119,6 @@ fun ConnectScreen(
             )
             Spacer(Modifier.height(14.dp))
 
-            Footnote()
-            Spacer(Modifier.height(14.dp))
             KofiLink(onClick = { uriHandler.openUri("https://ko-fi.com/") })
             Spacer(Modifier.height(Space.s5))
         }
@@ -151,8 +148,6 @@ private fun ConnectAppBar(
                 style = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg),
             )
             Spacer(Modifier.weight(1f))
-            CountChip(tr("SCHRITT 1 / 3", "STEP 1 / 3"))
-            Spacer(Modifier.width(Space.s2))
             VsIconButton(onClick = onOpenSettings, contentDescription = "Einstellungen öffnen") {
                 Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(19.dp))
             }
@@ -331,17 +326,6 @@ private fun AlertRow(message: String) {
             text = message,
             style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 19.sp, color = VsDanger),
         )
-    }
-}
-
-@Composable
-private fun Footnote() {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text("DISCOGS · API v2 · OAuth 1.0a", style = TextStyle(fontFamily = VsMono, fontSize = 10.sp, color = VsMuted))
-        Text("LAST.FM · AUTH API", style = TextStyle(fontFamily = VsMono, fontSize = 10.sp, color = VsMuted))
     }
 }
 
