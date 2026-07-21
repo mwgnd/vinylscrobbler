@@ -1,0 +1,26 @@
+package dev.lsy.vinylscrobbler.data.db
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "records")
+data class RecordEntity(
+    @PrimaryKey val id: Long,
+    val title: String,
+    val artist: String,
+    val coverUrl: String?,
+    val catalogNumber: String?,
+    val format: String?,
+    val coverStyle: Int,
+)
+
+@Entity(tableName = "tracks", indices = [Index("recordId")])
+data class TrackEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val recordId: Long,
+    val sideName: String,
+    val position: String,
+    val title: String,
+    val sortIndex: Int,
+)

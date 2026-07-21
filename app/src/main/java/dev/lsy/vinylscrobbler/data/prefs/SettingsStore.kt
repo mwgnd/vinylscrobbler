@@ -1,0 +1,129 @@
+package dev.lsy.vinylscrobbler.data.prefs
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
+import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore(name = "vinylscrobbler")
+
+class SettingsStore(context: Context) {
+
+    private val store = context.dataStore
+
+    private object Keys {
+        val DISCOGS_CONNECTED = booleanPreferencesKey("discogs_connected")
+        val DISCOGS_USERNAME = stringPreferencesKey("discogs_username")
+        val DISCOGS_RECORDS = intPreferencesKey("discogs_records")
+        val DISCOGS_TOKEN = stringPreferencesKey("discogs_token")
+        val DISCOGS_TOKEN_SECRET = stringPreferencesKey("discogs_token_secret")
+
+        val LASTFM_CONNECTED = booleanPreferencesKey("lastfm_connected")
+        val LASTFM_USERNAME = stringPreferencesKey("lastfm_username")
+        val LASTFM_SESSION_KEY = stringPreferencesKey("lastfm_session_key")
+        val LASTFM_SCROBBLES = intPreferencesKey("lastfm_scrobbles")
+
+        val PREF_PRESELECT_ALL = booleanPreferencesKey("pref_preselect_all")
+        val PREF_SHOW_OVERLAY = booleanPreferencesKey("pref_show_overlay")
+        val LAST_SYNC_MILLIS = longPreferencesKey("last_sync_millis")
+    }
+
+    val discogsAccount: Flow<DiscogsAccount?> = store.data.map { p ->
+        if (p[Keys.DISCOGS_CONNECTED] == true) {
+            DiscogsAccount(
+                username = p[Keys.DISCOGS_USERNAME].orEmpty().ifEmpty { "unbekannt" },
+                recordCount = p[Keys.DISCOGS_RECORDS] ?: 0,
+            )
+        } else null
+    }
+
+    val lastFmAccount: Flow<LastFmAccount?> = store.data.map { p ->
+        if (p[Keys.LASTFM_CONNECTED] == true) {
+            LastFmAccount(
+                username = p[Keys.LASTFM_USERNAME].orEmpty().ifEmpty { "unbekannt" },
+                scrobbleCount = p[Keys.LASTFM_SCROBBLES] ?: 0,
+            )
+        } else null
+    }
+
+    val lastFmSessionKey: Flow<String?> = store.data.map { it[Keys.LASTFM_SESSION_KEY] }
+
+    val preselectAll: Flow<Boolean> = store.data.map { it[Keys.PREF_PRESELECT_ALL] ?: false }
+
+    val showOverlay: Flow<Boolean> = store.data.map { it[Keys.PREF_SHOW_OVERLAY] ?: true }
+
+    val lastSyncMillis: Flow<Long> = store.data.map { it[Keys.LAST_SYNC_MILLIS] ?: 0L }
+
+    val discogsToken: Flow<Pair<String, String>?> = store.data.map { p ->
+        val token = p[Keys.DISCOGS_TOKEN]
+        val secret = p[Keys.DISCOGS_TOKEN_SECRET]
+        if (!token.isNullOrEmpty() && !secret.isNullOrEmpty()) token to secret else null
+    }
+
+    suspend fun setDiscogsConnected(account: DiscogsAccount, token: String? = null, tokenSecret: String? = null) {
+        store.edit { p ->
+            p[Keys.DISCOGS_CONNECTED] = true
+            p[Keys.DISCOGS_USERNAME] = account.username
+            p[Keys.DISCOGS_RECORDS] = account.recordCount
+            if (token != null) p[Keys.DISCOGS_TOKEN] = token
+            if (tokenSecret != null) p[Keys.DISCOGS_TOKEN_SECRET] = tokenSecret
+        }
+    }
+
+    suspend fun setDiscogsRecordCount(count: Int) {
+        store.edit { it[Keys.DISCOGS_RECORDS] = count }
+    }
+
+    suspend fun disconnectDiscogs() {
+        store.edit { p ->
+            p[Keys.DISCOGS_CONNECTED] = false
+            p.remove(Keys.DISCOGS_USERNAME)
+            p.remove(Keys.DISCOGS_RECORDS)
+            p.remove(Keys.DISCOGS_TOKEN)
+            p.remove(Keys.DISCOGS_TOKEN_SECRET)
+        }
+    }
+
+    suspend fun setLastFmConnected(account: LastFmAccount, sessionKey: String? = null) {
+        store.edit { p ->
+            p[Keys.LASTFM_CONNECTED] = true
+            p[Keys.LASTFM_USERNAME] = account.username
+            p[Keys.LASTFM_SCROBBLES] = account.scrobbleCount
+            if (sessionKey != null) p[Keys.LASTFM_SESSION_KEY] = sessionKey
+        }
+    }
+
+    suspend fun addScrobbles(count: Int) {
+        store.edit { p ->
+            val current = p[Keys.LASTFM_SCROBBLES] ?: 0
+            p[Keys.LASTFM_SCROBBLES] = current + count
+        }
+    }
+
+    suspend fun disconnectLastFm() {
+        store.edit { p ->
+            p[Keys.LASTFM_CONNECTED] = false
+            p.remove(Keys.LASTFM_USERNAME)
+            p.remove(Keys.LASTFM_SCROBBLES)
+            p.remove(Keys.LASTFM_SESSION_KEY)
+        }
+    }
+
+    suspend fun setPreselectAll(value: Boolean) = store.edit { it[Keys.PREF_PRESELECT_ALL] = value }
+
+    suspend fun setShowOverlay(value: Boolean) = store.edit { it[Keys.PREF_SHOW_OVERLAY] = value }
+
+    suspend fun setLastSync(millis: Long) = store.edit { it[Keys.LAST_SYNC_MILLIS] = millis }
+
+    suspend fun resetAll() {
+        store.edit { it.clear() }
+    }
+}

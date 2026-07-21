@@ -1,0 +1,39 @@
+package dev.lsy.vinylscrobbler.data.repository
+
+import android.content.Context
+import coil.Coil
+import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+class SettingsRepository(
+    private val context: Context,
+    private val settings: SettingsStore,
+) {
+
+    val preselectAll = settings.preselectAll
+    val showOverlay = settings.showOverlay
+    val lastSyncMillis = settings.lastSyncMillis
+    val discogsAccount = settings.discogsAccount
+    val lastFmAccount = settings.lastFmAccount
+
+    suspend fun setPreselectAll(value: Boolean) = settings.setPreselectAll(value)
+
+    suspend fun setShowOverlay(value: Boolean) = settings.setShowOverlay(value)
+
+    suspend fun cacheSizeBytes(): Long = withContext(Dispatchers.IO) {
+        val dirs = listOfNotNull(context.cacheDir, context.externalCacheDir, databasesDir())
+        dirs.sumOf { dir -> dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+    }
+
+    suspend fun clearCache() = withContext(Dispatchers.IO) {
+        Coil.imageLoader(context).diskCache?.clear()
+        context.cacheDir?.deleteRecursively()
+        context.externalCacheDir?.deleteRecursively()
+    }
+
+    suspend fun resetAll() = settings.resetAll()
+
+    private fun databasesDir(): File? = context.getDatabasePath("vinyl.db")?.parentFile
+}
