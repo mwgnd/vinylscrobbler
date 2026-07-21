@@ -9,10 +9,16 @@ import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
 import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
+import dev.lsy.vinylscrobbler.i18n.Lang
+import dev.lsy.vinylscrobbler.i18n.LanguagePref
+import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,6 +32,7 @@ data class SettingsUiState(
     val preselectAll: Boolean = false,
     val showOverlay: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val languagePref: LanguagePref = LanguagePref.SYSTEM,
     val lastSyncMillis: Long = 0L,
     val cacheBytes: Long = 0L,
     val connectingDiscogs: Boolean = false,
@@ -47,6 +54,10 @@ class SettingsViewModel(
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state
 
+    private val _wiped = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val wiped: SharedFlow<Unit> = _wiped.asSharedFlow()
+
+    private val lang = MutableStateFlow(Lang.DE)
     private var disarmJob: Job? = null
 
     init {
@@ -81,6 +92,14 @@ class SettingsViewModel(
                 _state.update { it.copy(themeMode = mode) }
             }
         }
+        viewModelScope.launch {
+            settings.languagePref.collect { pref ->
+                _state.update { it.copy(languagePref = pref) }
+            }
+        }
+        viewModelScope.launch {
+            settings.language.collect { resolved -> lang.value = resolved }
+        }
         refreshCacheSize()
     }
 
@@ -100,6 +119,10 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settings.setThemeMode(mode) }
+    }
+
+    fun setLanguagePref(pref: LanguagePref) {
+        viewModelScope.launch { settings.setLanguagePref(pref) }
     }
 
     fun connectDiscogs() {
@@ -164,7 +187,14 @@ class SettingsViewModel(
             settings.clearCache()
             scrobbleRepository.clearHistory()
             val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-            _state.update { it.copy(wipeArmed = false, cacheBytes = 0L, wipedNote = "ZURÜCKGESETZT · $time") }
+            _state.update {
+                it.copy(
+                    wipeArmed = false,
+                    cacheBytes = 0L,
+                    wipedNote = pick(lang.value, "ZURÜCKGESETZT · $time", "RESET · $time"),
+                )
+            }
+            _wiped.emit(Unit)
         }
     }
 

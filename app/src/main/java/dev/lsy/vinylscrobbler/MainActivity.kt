@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.data.auth.AuthScheme
+import dev.lsy.vinylscrobbler.i18n.Lang
+import dev.lsy.vinylscrobbler.i18n.LocalLang
 import dev.lsy.vinylscrobbler.ui.nav.AppNavHost
 import dev.lsy.vinylscrobbler.ui.nav.Routes
 import dev.lsy.vinylscrobbler.ui.theme.VinylTheme
@@ -39,13 +42,16 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val mode by locator.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+            val lang by locator.settingsRepository.language.collectAsStateWithLifecycle(initialValue = Lang.DE)
             VinylTheme(mode) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                ) {
-                    Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-                        AppNavHost(startDestination = startDestination)
+                CompositionLocalProvider(LocalLang provides lang) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+                            AppNavHost(startDestination = startDestination)
+                        }
                     }
                 }
             }

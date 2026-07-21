@@ -51,6 +51,11 @@ fun AppNavHost(startDestination: String) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
                 onOpenScrobbles = { navController.navigate(Routes.SCROBBLES) },
+                onResetToStart = {
+                    navController.navigate(Routes.CONNECT) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
             )
         }
 

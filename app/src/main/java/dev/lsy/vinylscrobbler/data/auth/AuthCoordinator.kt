@@ -8,6 +8,9 @@ import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmClient
 import dev.lsy.vinylscrobbler.data.repository.AccountsRepository
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
+import dev.lsy.vinylscrobbler.i18n.Lang
+import dev.lsy.vinylscrobbler.i18n.LanguagePref
+import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,6 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
+import java.util.Locale
 
 sealed interface AuthStart {
     data object CompletedInline : AuthStart
@@ -36,6 +40,20 @@ class AuthCoordinator(
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    @Volatile private var lang: Lang = Lang.DE
+
+    init {
+        scope.launch {
+            settings.languagePref.collect { pref ->
+                lang = when (pref) {
+                    LanguagePref.DE -> Lang.DE
+                    LanguagePref.EN -> Lang.EN
+                    LanguagePref.SYSTEM -> if (Locale.getDefault().language == "de") Lang.DE else Lang.EN
+                }
+            }
+        }
+    }
 
     private val _discogsError = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val discogsError: SharedFlow<String> = _discogsError.asSharedFlow()
@@ -69,7 +87,7 @@ class AuthCoordinator(
             discogsBrowserOpen = true
             AuthStart.OpenBrowser("https://www.discogs.com/oauth/authorize?oauth_token=${oauthEncode(token)}")
         } catch (t: Throwable) {
-            AuthStart.Failed(t.message ?: "Discogs-Request-Token fehlgeschlagen")
+            AuthStart.Failed(t.message ?: pick(lang, "Discogs-Request-Token fehlgeschlagen", "Discogs request token failed"))
         }
     }
 
@@ -86,7 +104,7 @@ class AuthCoordinator(
             pollLastFm(token)
             AuthStart.OpenBrowser(lf.authorizeUrl(token))
         } catch (t: Throwable) {
-            AuthStart.Failed(t.message ?: "Last.fm-Token fehlgeschlagen")
+            AuthStart.Failed(t.message ?: pick(lang, "Last.fm-Token fehlgeschlagen", "Last.fm token failed"))
         }
     }
 
@@ -98,19 +116,19 @@ class AuthCoordinator(
         discogsBrowserOpen = false
         if (verifier.isNullOrBlank()) {
             settings.clearDiscogsRequestToken()
-            _discogsError.emit("Discogs-Autorisierung abgebrochen.")
+            _discogsError.emit(pick(lang, "Discogs-Autorisierung abgebrochen.", "Discogs authorization cancelled."))
             return
         }
         if (!hasDiscogs) {
             settings.clearDiscogsRequestToken()
-            _discogsError.emit("Discogs-Schlüssel nicht konfiguriert.")
+            _discogsError.emit(pick(lang, "Discogs-Schlüssel nicht konfiguriert.", "Discogs keys not configured."))
             return
         }
         val oauth = discogsOAuth!!
         val api = discogsApi!!
         val stored = settings.getDiscogsRequestToken()
         if (stored == null) {
-            _discogsError.emit("Auth-Session abgelaufen — bitte erneut versuchen.")
+            _discogsError.emit(pick(lang, "Auth-Session abgelaufen — bitte erneut versuchen.", "Auth session expired — please try again."))
             return
         }
         val (rtToken, rtSecret) = stored
@@ -127,7 +145,7 @@ class AuthCoordinator(
             settings.clearDiscogsRequestToken()
         } catch (t: Throwable) {
             settings.clearDiscogsRequestToken()
-            _discogsError.emit(t.message ?: "Discogs-Authentifizierung fehlgeschlagen")
+            _discogsError.emit(t.message ?: pick(lang, "Discogs-Authentifizierung fehlgeschlagen", "Discogs authentication failed"))
         }
     }
 
@@ -172,7 +190,7 @@ class AuthCoordinator(
             }
             settings.clearLastFmRequestToken()
             lastFmBrowserOpen = false
-            _lastFmError.emit("Zeitüberschreitung — bitte erneut versuchen.")
+            _lastFmError.emit(pick(lang, "Zeitüberschreitung — bitte erneut versuchen.", "Timed out — please try again."))
         }
     }
 
@@ -187,7 +205,7 @@ class AuthCoordinator(
         val http = t as? HttpException
         val body = runCatching { http?.response()?.errorBody()?.string().orEmpty() }.getOrDefault("")
         val message = LASTFM_MESSAGE.find(body)?.groupValues?.getOrNull(1)
-        return message ?: t.message ?: "Last.fm-Autorisierung fehlgeschlagen"
+        return message ?: t.message ?: pick(lang, "Last.fm-Autorisierung fehlgeschlagen", "Last.fm authorization failed")
     }
 
     private companion object {

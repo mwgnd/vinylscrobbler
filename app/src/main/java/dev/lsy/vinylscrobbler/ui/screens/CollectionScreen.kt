@@ -51,20 +51,19 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.domain.model.Record
+import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.CoverArt
 import dev.lsy.vinylscrobbler.ui.components.CountChip
 import dev.lsy.vinylscrobbler.ui.components.ShimmerTile
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
 import dev.lsy.vinylscrobbler.ui.components.VsWordmark
 import dev.lsy.vinylscrobbler.ui.theme.Inter
-import dev.lsy.vinylscrobbler.ui.theme.RadiusSm
 import dev.lsy.vinylscrobbler.ui.theme.ShapePill
 import dev.lsy.vinylscrobbler.ui.theme.ShapeSm
 import dev.lsy.vinylscrobbler.ui.theme.Space
 import dev.lsy.vinylscrobbler.ui.theme.VsAccent
 import dev.lsy.vinylscrobbler.ui.theme.VsBg
 import dev.lsy.vinylscrobbler.ui.theme.VsBorder
-import dev.lsy.vinylscrobbler.ui.theme.VsBorderSoft
 import dev.lsy.vinylscrobbler.ui.theme.VsFg
 import dev.lsy.vinylscrobbler.ui.theme.VsMono
 import dev.lsy.vinylscrobbler.ui.theme.VsMuted
@@ -127,7 +126,7 @@ private fun CollectionTopBlock(
         Row(verticalAlignment = Alignment.CenterVertically) {
             VsWordmark(nameSize = 18.dp)
             Spacer(Modifier.width(10.dp))
-            CountChip(if (totalCount == 1) "1 Platte" else "$totalCount Platten")
+            CountChip(if (totalCount == 1) tr("1 Platte", "1 record") else tr("$totalCount Platten", "$totalCount records"))
             Spacer(Modifier.weight(1f))
             RefreshButton(refreshing = refreshing, onRefresh = onRefresh)
             Spacer(Modifier.width(Space.s2))
@@ -175,7 +174,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "Album oder Künstler suchen …",
+                        text = tr("Album oder Künstler suchen …", "Search album or artist …"),
                         style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = VsMuted),
                     )
                 }
@@ -212,10 +211,10 @@ private fun ResultLine(count: Int) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = if (count == 1) "1 PLATTE" else "$count PLATTEN",
+            text = if (count == 1) tr("1 PLATTE", "1 RECORD") else tr("$count PLATTEN", "$count RECORDS"),
             style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, color = VsMuted),
         )
-        Text("DISCOGS-SYNC", style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, color = VsMuted))
+        Text(tr("DISCOGS-SYNC", "DISCOGS SYNC"), style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, color = VsMuted))
     }
 }
 
@@ -292,12 +291,12 @@ private fun EmptyState(query: String, onSuggestion: (String) -> Unit) {
         }
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "Keine Platte für „$query“",
+            text = tr("Keine Platte für „$query“", "No record for “$query”"),
             style = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg),
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Prüfe die Schreibweise oder such nach einem Künstler.",
+            text = tr("Prüfe die Schreibweise oder such nach einem Künstler.", "Check the spelling or search for an artist."),
             style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = VsMuted),
         )
         Spacer(Modifier.height(18.dp))
@@ -318,7 +317,7 @@ private fun SuggestionChip(label: String, onClick: () -> Unit) {
         border = androidx.compose.foundation.BorderStroke(1.dp, VsBorder),
     ) {
         Text(
-            text = "„$label“",
+            text = tr("„$label“", "“$label”"),
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = VsFg),
         )

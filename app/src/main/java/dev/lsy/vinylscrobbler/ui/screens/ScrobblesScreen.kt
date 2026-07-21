@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.domain.model.Scrobble
+import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.CountChip
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
 import dev.lsy.vinylscrobbler.ui.theme.Inter
@@ -61,7 +62,6 @@ fun ScrobblesScreen(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = VsBg.copy(alpha = 0.92f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, VsBorderSoft),
         ) {
             Row(
                 modifier = Modifier.padding(start = 6.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
@@ -72,7 +72,7 @@ fun ScrobblesScreen(
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "Letzte Scrobbles",
+                    text = tr("Letzte Scrobbles", "Recent Scrobbles"),
                     style = TextStyle(fontFamily = Inter, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg),
                 )
                 Spacer(Modifier.weight(1f))
@@ -137,12 +137,12 @@ private fun ScrobblesEmpty() {
         }
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "Noch keine Scrobbles",
+            text = tr("Noch keine Scrobbles", "No scrobbles yet"),
             style = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg),
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Scrobble eine Platte — danach tauchen die Tracks hier auf.",
+            text = tr("Scrobble eine Platte — danach tauchen die Tracks hier auf.", "Scrobble a record — its tracks will show up here."),
             style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = VsMuted),
         )
     }

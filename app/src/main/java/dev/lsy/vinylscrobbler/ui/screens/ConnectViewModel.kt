@@ -6,8 +6,12 @@ import dev.lsy.vinylscrobbler.data.auth.AuthCoordinator
 import dev.lsy.vinylscrobbler.data.auth.AuthStart
 import dev.lsy.vinylscrobbler.data.repository.AccountsRepository
 import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
+import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
+import dev.lsy.vinylscrobbler.i18n.Lang
+import dev.lsy.vinylscrobbler.i18n.LanguagePref
+import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +34,7 @@ data class ConnectUiState(
     val discogs: AccountUiState = AccountUiState.Disconnected,
     val lastFm: AccountUiState = AccountUiState.Disconnected,
     val syncingCollection: Boolean = false,
+    val languagePref: LanguagePref = LanguagePref.SYSTEM,
 ) {
     val bothConnected: Boolean
         get() = discogs is AccountUiState.Connected && lastFm is AccountUiState.Connected
@@ -39,11 +44,13 @@ class ConnectViewModel(
     private val accounts: AccountsRepository,
     private val collection: CollectionRepository,
     private val coordinator: AuthCoordinator,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
 
     private val discogsTransient = MutableStateFlow<AccountUiState>(AccountUiState.Disconnected)
     private val lastFmTransient = MutableStateFlow<AccountUiState>(AccountUiState.Disconnected)
     private val syncing = MutableStateFlow(false)
+    private val lang = MutableStateFlow(Lang.DE)
 
     private val openUrl = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val openUrlEvents = openUrl.asSharedFlow()
@@ -58,8 +65,9 @@ class ConnectViewModel(
             if (account != null) connectedLastFm(account) else transient
         },
         syncing,
-    ) { discogs, lastFm, sync ->
-        ConnectUiState(discogs = discogs, lastFm = lastFm, syncingCollection = sync)
+        settings.languagePref,
+    ) { discogs, lastFm, sync, pref ->
+        ConnectUiState(discogs = discogs, lastFm = lastFm, syncingCollection = sync, languagePref = pref)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ConnectUiState())
 
     init {
@@ -93,6 +101,13 @@ class ConnectViewModel(
                 coordinator.resumeLastFmPoll(lastFmToken)
             }
         }
+        viewModelScope.launch {
+            settings.language.collect { resolved -> lang.value = resolved }
+        }
+    }
+
+    fun setLanguagePref(pref: LanguagePref) {
+        viewModelScope.launch { settings.setLanguagePref(pref) }
     }
 
     fun connectDiscogs() {
@@ -128,10 +143,12 @@ class ConnectViewModel(
                 }
             } else if (attempt == 1) {
                 delay(1100)
-                lastFmTransient.value = AccountUiState.Error("Deine Last.fm-Sitzung ist abgelaufen — bitte erneut versuchen.")
+                lastFmTransient.value = AccountUiState.Error(
+                    pick(lang.value, "Deine Last.fm-Sitzung ist abgelaufen — bitte erneut versuchen.", "Your Last.fm session expired — please try again."),
+                )
             } else {
                 accounts.connectLastFm().onFailure { error ->
-                    lastFmTransient.value = AccountUiState.Error(error.message ?: "Autorisierung fehlgeschlagen")
+                    lastFmTransient.value = AccountUiState.Error(error.message ?: pick(lang.value, "Autorisierung fehlgeschlagen", "Authorization failed"))
                 }
             }
         }
@@ -153,13 +170,13 @@ class ConnectViewModel(
 
     private fun connectedDiscogs(account: DiscogsAccount) =
         AccountUiState.Connected(
-            title = "Verbunden als @${account.username}",
-            meta = "${account.recordCount} PLATTEN · SAMMLUNG SYNCHRONISIERT",
+            title = pick(lang.value, "Verbunden als @${account.username}", "Connected as @${account.username}"),
+            meta = pick(lang.value, "${account.recordCount} PLATTEN · SAMMLUNG SYNCHRONISIERT", "${account.recordCount} RECORDS · COLLECTION SYNCED"),
         )
 
     private fun connectedLastFm(account: LastFmAccount) =
         AccountUiState.Connected(
-            title = "Scrobbling aktiv — @${account.username}",
-            meta = "SESSION-KEY HINTERLEGT · 0 SCROBBLES HEUTE",
+            title = pick(lang.value, "Scrobbling aktiv — @${account.username}", "Scrobbling active — @${account.username}"),
+            meta = pick(lang.value, "SESSION-KEY HINTERLEGT · 0 SCROBBLES HEUTE", "SESSION KEY STORED · 0 SCROBBLES TODAY"),
         )
 }

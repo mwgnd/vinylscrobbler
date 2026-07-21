@@ -26,6 +26,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,9 +40,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.BuildConfig
 import dev.lsy.vinylscrobbler.ThemeMode
-import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
-import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
+import dev.lsy.vinylscrobbler.i18n.LanguagePref
+import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.ButtonVariant
+import dev.lsy.vinylscrobbler.ui.components.LanguagePicker
 import dev.lsy.vinylscrobbler.ui.components.PillTone
 import dev.lsy.vinylscrobbler.ui.components.ServiceKind
 import dev.lsy.vinylscrobbler.ui.components.ServiceMark
@@ -49,10 +51,8 @@ import dev.lsy.vinylscrobbler.ui.components.StatePill
 import dev.lsy.vinylscrobbler.ui.components.VsButton
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
 import dev.lsy.vinylscrobbler.ui.theme.Inter
-import dev.lsy.vinylscrobbler.ui.theme.RadiusSm
 import dev.lsy.vinylscrobbler.ui.theme.ShapeMd
 import dev.lsy.vinylscrobbler.ui.theme.ShapePill
-import dev.lsy.vinylscrobbler.ui.theme.ShapeSm
 import dev.lsy.vinylscrobbler.ui.theme.Space
 import dev.lsy.vinylscrobbler.ui.theme.VsAccent
 import dev.lsy.vinylscrobbler.ui.theme.VsAccentOn
@@ -77,12 +77,17 @@ import dev.lsy.vinylscrobbler.util.formatSyncTime
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenScrobbles: () -> Unit,
+    onResetToStart: () -> Unit,
     viewModel: SettingsViewModel = vsViewModel { locator, _ ->
         SettingsViewModel(locator.settingsRepository, locator.accountsRepository, locator.collectionRepository, locator.scrobbleRepository)
     },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+
+    LaunchedEffect(Unit) {
+        viewModel.wiped.collect { onResetToStart() }
+    }
 
     Column(Modifier.fillMaxSize()) {
         SettingsAppBar(onBack = onBack)
@@ -93,32 +98,33 @@ fun SettingsScreen(
             Spacer(Modifier.height(14.dp))
             SupportCard(onDonate = { uriHandler.openUri("https://ko-fi.com/") })
 
-            Eyebrow("KONTEN", top = 22.dp)
+            Eyebrow(tr("KONTEN", "ACCOUNTS"), top = 22.dp)
             DiscogsCard(state = state, onConnect = viewModel::connectDiscogs, onDisconnect = viewModel::disconnectDiscogs, onResync = viewModel::resyncDiscogs)
             Spacer(Modifier.height(10.dp))
             LastFmCard(state = state, onConnect = viewModel::connectLastFm, onDisconnect = viewModel::disconnectLastFm)
             Spacer(Modifier.height(10.dp))
             ScrobblesEntry(count = state.scrobbleCount, onOpen = onOpenScrobbles)
 
-            Eyebrow("SCROBBLING", top = 22.dp)
+            Eyebrow(tr("SCROBBLING", "SCROBBLING"), top = 22.dp)
             SettingsCard {
-                SwitchRow("Beim Öffnen alle Tracks wählen", "Trackliste startet mit voller Auswahl", state.preselectAll, viewModel::togglePreselectAll, divider = true)
-                SwitchRow("Erfolgs-Overlay zeigen", "Bestätigung nach jedem Scrobble", state.showOverlay, viewModel::toggleShowOverlay, divider = false)
+                SwitchRow(tr("Beim Öffnen alle Tracks wählen", "Select all tracks on open"), tr("Trackliste startet mit voller Auswahl", "Tracklist starts fully selected"), state.preselectAll, viewModel::togglePreselectAll, divider = true)
+                SwitchRow(tr("Erfolgs-Overlay zeigen", "Show success overlay"), tr("Bestätigung nach jedem Scrobble", "Confirmation after each scrobble"), state.showOverlay, viewModel::toggleShowOverlay, divider = false)
             }
 
-            Eyebrow("DARSTELLUNG", top = 22.dp)
+            Eyebrow(tr("DARSTELLUNG", "APPEARANCE"), top = 22.dp)
             SettingsCard {
-                ThemeModeRow(current = state.themeMode, onPick = viewModel::setThemeMode)
+                ThemeModeRow(current = state.themeMode, onPick = viewModel::setThemeMode, divider = true)
+                LanguageRow(current = state.languagePref, onPick = viewModel::setLanguagePref, divider = false)
             }
 
-            Eyebrow("APP", top = 22.dp)
+            Eyebrow(tr("APP", "APP"), top = 22.dp)
             SettingsCard {
                 CacheRow(state = state, onClear = viewModel::clearCache)
-                ValueRow("Letzter Sync", null, formatSyncTime(state.lastSyncMillis), divider = true)
+                ValueRow(tr("Letzter Sync", "Last sync"), null, formatSyncTime(state.lastSyncMillis), divider = true)
                 ValueRow("Version", null, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", divider = false)
             }
 
-            Eyebrow("GEFAHRENZONE", top = 22.dp)
+            Eyebrow(tr("GEFAHRENZONE", "DANGER ZONE"), top = 22.dp)
             DangerCard(state = state, onWipe = viewModel::onWipeTap)
         }
     }
@@ -129,7 +135,6 @@ private fun SettingsAppBar(onBack: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = VsBg.copy(alpha = 0.92f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, VsBorderSoft),
     ) {
         Row(
             modifier = Modifier.padding(start = 10.dp, end = Space.s4, top = 10.dp, bottom = 10.dp),
@@ -139,7 +144,7 @@ private fun SettingsAppBar(onBack: () -> Unit) {
                 Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = VsFg, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(6.dp))
-            Text("Einstellungen", style = TextStyle(fontFamily = Inter, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg))
+            Text(tr("Einstellungen", "Settings"), style = TextStyle(fontFamily = Inter, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg))
             Spacer(Modifier.weight(1f))
             Text(
                 text = "v${BuildConfig.VERSION_NAME}",
@@ -179,9 +184,9 @@ private fun SupportCard(onDonate: () -> Unit) {
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("Projekt unterstützen", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em, color = VsFg))
+                Text(tr("Projekt unterstützen", "Support the project"), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em, color = VsFg))
                 Spacer(Modifier.height(2.dp))
-                Text("Kostenlos & werbefrei — ein Kaffee hält die Platten am Drehen.", style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsMuted))
+                Text(tr("Kostenlos & werbefrei — ein Kaffee hält die Platten am Drehen.", "Free & ad-free — a coffee keeps the records spinning."), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsMuted))
             }
             Spacer(Modifier.width(12.dp))
             Surface(onClick = onDonate, shape = ShapePill, color = VsKofi, modifier = Modifier.height(44.dp)) {
@@ -191,7 +196,7 @@ private fun SupportCard(onDonate: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                    Text("Spenden", style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White))
+                    Text(tr("Spenden", "Donate"), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White))
                 }
             }
         }
@@ -214,9 +219,9 @@ private fun ScrobblesEntry(count: Int, onOpen: () -> Unit) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Letzte Scrobbles", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+                    Text(tr("Letzte Scrobbles", "Recent Scrobbles"), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
                     Spacer(Modifier.height(2.dp))
-                    Text("Chronologische Historie dieser App", style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+                    Text(tr("Chronologische Historie dieser App", "Chronological history of this app"), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
                 }
                 Spacer(Modifier.width(12.dp))
                 Text("$count", style = TextStyle(fontFamily = VsMono, fontSize = 12.sp, color = VsFg2))
@@ -228,15 +233,15 @@ private fun ScrobblesEntry(count: Int, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun ThemeModeRow(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
+private fun ThemeModeRow(current: ThemeMode, onPick: (ThemeMode) -> Unit, divider: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Erscheinungsbild", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+            Text(tr("Erscheinungsbild", "Appearance"), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
             Spacer(Modifier.height(2.dp))
-            Text("Hell, dunkel oder wie das System", style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+            Text(tr("Hell, dunkel oder wie das System", "Light, dark or follow system"), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
         }
         Spacer(Modifier.width(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -254,7 +259,11 @@ private fun ThemeModeRow(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
                         modifier = Modifier.padding(horizontal = 12.dp),
                     ) {
                         Text(
-                            text = themeModeLabel(mode),
+                            text = when (mode) {
+                                ThemeMode.SYSTEM -> tr("System", "System")
+                                ThemeMode.LIGHT -> tr("Hell", "Light")
+                                ThemeMode.DARK -> tr("Dunkel", "Dark")
+                            },
                             style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (selected) VsAccentOn else VsFg2),
                         )
                     }
@@ -262,12 +271,24 @@ private fun ThemeModeRow(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
             }
         }
     }
+    if (divider) androidx.compose.material3.HorizontalDivider(color = VsBorderSoft, thickness = 1.dp)
 }
 
-private fun themeModeLabel(mode: ThemeMode): String = when (mode) {
-    ThemeMode.SYSTEM -> "System"
-    ThemeMode.LIGHT -> "Hell"
-    ThemeMode.DARK -> "Dunkel"
+@Composable
+private fun LanguageRow(current: LanguagePref, onPick: (LanguagePref) -> Unit, divider: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(tr("Sprache", "Language"), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+            Spacer(Modifier.height(2.dp))
+            Text(tr("Deutsch, English oder wie das System", "German, English or follow system"), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+        }
+        Spacer(Modifier.width(12.dp))
+        LanguagePicker(current = current, onPick = onPick)
+    }
+    if (divider) androidx.compose.material3.HorizontalDivider(color = VsBorderSoft, thickness = 1.dp)
 }
 
 @Composable
@@ -290,11 +311,11 @@ private fun DiscogsCard(state: SettingsUiState, onConnect: () -> Unit, onDisconn
         role = discogsRole(state),
         connected = state.discogs != null,
         connecting = state.connectingDiscogs,
-        connectLabel = "Mit Discogs verbinden",
+        connectLabel = tr("Mit Discogs verbinden", "Connect with Discogs"),
         onConnect = onConnect,
-        disconnectLabel = "Trennen",
+        disconnectLabel = tr("Trennen", "Disconnect"),
         onDisconnect = onDisconnect,
-        resyncLabel = "Sammlung neu laden",
+        resyncLabel = tr("Sammlung neu laden", "Reload collection"),
         resyncing = state.resyncingDiscogs,
         onResync = onResync,
     )
@@ -308,9 +329,9 @@ private fun LastFmCard(state: SettingsUiState, onConnect: () -> Unit, onDisconne
         role = lastFmRole(state),
         connected = state.lastFm != null,
         connecting = state.connectingLastFm,
-        connectLabel = "Mit Last.fm verbinden",
+        connectLabel = tr("Mit Last.fm verbinden", "Connect with Last.fm"),
         onConnect = onConnect,
-        disconnectLabel = "Trennen",
+        disconnectLabel = tr("Trennen", "Disconnect"),
         onDisconnect = onDisconnect,
         resyncLabel = null,
         resyncing = false,
@@ -318,16 +339,18 @@ private fun LastFmCard(state: SettingsUiState, onConnect: () -> Unit, onDisconne
     )
 }
 
+@Composable
 private fun discogsRole(state: SettingsUiState): String = when {
-    state.connectingDiscogs -> "OAuth-Handshake läuft …"
-    state.discogs != null -> "@${state.discogs.username} · ${state.discogs.recordCount} Platten"
-    else -> "Nicht verbunden"
+    state.connectingDiscogs -> tr("OAuth-Handshake läuft …", "OAuth handshake in progress …")
+    state.discogs != null -> tr("@${state.discogs.username} · ${state.discogs.recordCount} Platten", "@${state.discogs.username} · ${state.discogs.recordCount} records")
+    else -> tr("Nicht verbunden", "Not connected")
 }
 
+@Composable
 private fun lastFmRole(state: SettingsUiState): String = when {
-    state.connectingLastFm -> "OAuth-Handshake läuft …"
+    state.connectingLastFm -> tr("OAuth-Handshake läuft …", "OAuth handshake in progress …")
     state.lastFm != null -> "@${state.lastFm.username} · ${formatNumber(state.lastFm.scrobbleCount)} Scrobbles"
-    else -> "Nicht verbunden"
+    else -> tr("Nicht verbunden", "Not connected")
 }
 
 @Composable
@@ -358,9 +381,9 @@ private fun AccountCard(
                 Text(role, style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted), maxLines = 1)
             }
             when {
-                connected -> StatePill("VERBUNDEN", PillTone.Success)
-                connecting -> StatePill("VERBINDE …", PillTone.Neutral)
-                else -> StatePill("GETRENNT", PillTone.Neutral)
+                connected -> StatePill(tr("VERBUNDEN", "CONNECTED"), PillTone.Success)
+                connecting -> StatePill(tr("VERBINDE …", "CONNECTING …"), PillTone.Neutral)
+                else -> StatePill(tr("GETRENNT", "DISCONNECTED"), PillTone.Neutral)
             }
         }
         Row(
@@ -368,11 +391,11 @@ private fun AccountCard(
             horizontalArrangement = Arrangement.spacedBy(Space.s2),
         ) {
             when {
-                connecting -> VsButton("Verbinde …", onClick = {}, loading = true, enabled = false, minHeight = 44.dp)
+                connecting -> VsButton(tr("Verbinde …", "Connecting …"), onClick = {}, loading = true, enabled = false, minHeight = 44.dp)
                 connected -> {
                     if (resyncLabel != null && onResync != null) {
                         VsButton(
-                            text = if (resyncing) "Lade neu …" else resyncLabel,
+                            text = if (resyncing) tr("Lade neu …", "Reloading …") else resyncLabel,
                             onClick = onResync,
                             loading = resyncing,
                             minHeight = 44.dp,
@@ -428,9 +451,9 @@ private fun CacheRow(state: SettingsUiState, onClear: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Cover-Cache", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+            Text(tr("Cover-Cache", "Cover cache"), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
             Spacer(Modifier.height(2.dp))
-            Text("Bilder deiner Sammlung", style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+            Text(tr("Bilder deiner Sammlung", "Images of your collection"), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
         }
         Spacer(Modifier.width(14.dp))
         Text(
@@ -440,9 +463,9 @@ private fun CacheRow(state: SettingsUiState, onClear: () -> Unit) {
         Spacer(Modifier.width(Space.s2))
         MiniButton(
             label = when {
-                state.clearingCache -> "Leere …"
-                state.cacheBytes == 0L -> "Bereinigt"
-                else -> "Leeren"
+                state.clearingCache -> tr("Leere …", "Clearing …")
+                state.cacheBytes == 0L -> tr("Bereinigt", "Cleared")
+                else -> tr("Leeren", "Clear")
             },
             onClick = onClear,
             enabled = !state.clearingCache,
@@ -498,18 +521,18 @@ private fun DangerCard(state: SettingsUiState, onWipe: () -> Unit) {
     ) {
         Column(Modifier.padding(horizontal = Space.s4)) {
             Text(
-                "Alle Daten zurücksetzen",
+                tr("Alle Daten zurücksetzen", "Reset all data"),
                 modifier = Modifier.padding(top = 14.dp),
                 style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = VsDanger),
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                "Entfernt beide Konten, die Auswahl und alle lokalen Einstellungen von diesem Gerät.",
+                tr("Entfernt beide Konten, die Auswahl und alle lokalen Einstellungen von diesem Gerät.", "Removes both accounts, your selection and all local settings from this device."),
                 style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 18.sp, color = VsMuted),
             )
             Spacer(Modifier.height(12.dp))
             VsButton(
-                text = if (state.wipeArmed) "Wirklich? Tippe erneut" else "Zurücksetzen",
+                text = if (state.wipeArmed) tr("Wirklich? Tippe erneut", "Sure? Tap again") else tr("Zurücksetzen", "Reset"),
                 onClick = onWipe,
                 variant = if (state.wipeArmed) ButtonVariant.DangerFilled else ButtonVariant.Danger,
                 minHeight = 44.dp,

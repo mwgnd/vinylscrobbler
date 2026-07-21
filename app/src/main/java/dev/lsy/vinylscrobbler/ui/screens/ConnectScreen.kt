@@ -38,8 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.ButtonVariant
 import dev.lsy.vinylscrobbler.ui.components.CountChip
+import dev.lsy.vinylscrobbler.ui.components.LanguagePicker
 import dev.lsy.vinylscrobbler.ui.components.ServiceKind
 import dev.lsy.vinylscrobbler.ui.components.ServiceMark
 import dev.lsy.vinylscrobbler.ui.components.VinylDisc
@@ -56,7 +58,6 @@ import dev.lsy.vinylscrobbler.ui.theme.Space
 import dev.lsy.vinylscrobbler.ui.theme.VsAccent
 import dev.lsy.vinylscrobbler.ui.theme.VsBg
 import dev.lsy.vinylscrobbler.ui.theme.VsBorder
-import dev.lsy.vinylscrobbler.ui.theme.VsBorderSoft
 import dev.lsy.vinylscrobbler.ui.theme.VsFg
 import dev.lsy.vinylscrobbler.ui.theme.VsFg2
 import dev.lsy.vinylscrobbler.ui.theme.VsKofi
@@ -72,7 +73,7 @@ fun ConnectScreen(
     onConnected: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: ConnectViewModel = vsViewModel { locator, _ ->
-        ConnectViewModel(locator.accountsRepository, locator.collectionRepository, locator.authCoordinator)
+        ConnectViewModel(locator.accountsRepository, locator.collectionRepository, locator.authCoordinator, locator.settingsRepository)
     },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -83,7 +84,11 @@ fun ConnectScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        ConnectAppBar(onOpenSettings = onOpenSettings)
+        ConnectAppBar(
+            languagePref = state.languagePref,
+            onPickLanguage = viewModel::setLanguagePref,
+            onOpenSettings = onOpenSettings,
+        )
 
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.s5),
@@ -95,10 +100,10 @@ fun ConnectScreen(
             ConnectAccountCard(
                 kind = ServiceKind.Discogs,
                 name = "Discogs",
-                role = "Sammlung & Cover laden",
+                role = tr("Sammlung & Cover laden", "Collection & covers"),
                 state = state.discogs,
-                connectLabel = "Mit Discogs verbinden",
-                connectingLabel = "Autorisiere via OAuth …",
+                connectLabel = tr("Mit Discogs verbinden", "Connect with Discogs"),
+                connectingLabel = tr("Autorisiere via OAuth …", "Authorizing via OAuth …"),
                 onConnect = viewModel::connectDiscogs,
                 onCancel = viewModel::cancelDiscogs,
             )
@@ -106,10 +111,10 @@ fun ConnectScreen(
             ConnectAccountCard(
                 kind = ServiceKind.LastFm,
                 name = "Last.fm",
-                role = "Scrobbles empfangen",
+                role = tr("Scrobbles empfangen", "Receive scrobbles"),
                 state = state.lastFm,
-                connectLabel = "Mit Last.fm verbinden",
-                connectingLabel = "Handshake mit Last.fm …",
+                connectLabel = tr("Mit Last.fm verbinden", "Connect with Last.fm"),
+                connectingLabel = tr("Handshake mit Last.fm …", "Handshake with Last.fm …"),
                 onConnect = viewModel::connectLastFm,
                 onCancel = viewModel::cancelLastFm,
             )
@@ -130,22 +135,39 @@ fun ConnectScreen(
 }
 
 @Composable
-private fun ConnectAppBar(onOpenSettings: () -> Unit) {
-    Row(
+private fun ConnectAppBar(
+    languagePref: dev.lsy.vinylscrobbler.i18n.LanguagePref,
+    onPickLanguage: (dev.lsy.vinylscrobbler.i18n.LanguagePref) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Column(
         modifier = Modifier.fillMaxWidth().padding(start = Space.s5, end = Space.s5, top = 14.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        WordmarkDot()
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = "VinylScrobbler",
-            style = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg),
-        )
-        Spacer(Modifier.weight(1f))
-        CountChip("SCHRITT 1 / 3")
-        Spacer(Modifier.width(Space.s2))
-        VsIconButton(onClick = onOpenSettings, contentDescription = "Einstellungen öffnen") {
-            Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(19.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            WordmarkDot()
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "VinylScrobbler",
+                style = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg),
+            )
+            Spacer(Modifier.weight(1f))
+            CountChip(tr("SCHRITT 1 / 3", "STEP 1 / 3"))
+            Spacer(Modifier.width(Space.s2))
+            VsIconButton(onClick = onOpenSettings, contentDescription = "Einstellungen öffnen") {
+                Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(19.dp))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = tr("SPRACHE", "LANGUAGE"),
+                style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, letterSpacing = 0.18.em, color = VsMuted),
+            )
+            LanguagePicker(current = languagePref, onPick = onPickLanguage)
         }
     }
 }
@@ -172,13 +194,16 @@ private fun Hero() {
         Spacer(Modifier.width(18.dp))
         Column {
             Text(
-                text = "Verbinde deine Quellen",
+                text = tr("Verbinde deine Quellen", "Connect your sources"),
                 style = MaterialTheme.typography.displaySmall,
                 color = VsFg,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Discogs liefert Sammlung & Cover, Last.fm zählt deine Plays. Zwei Konten, einmal einrichten.",
+                text = tr(
+                    "Discogs liefert Sammlung & Cover, Last.fm zählt deine Plays. Zwei Konten, einmal einrichten.",
+                    "Discogs provides your collection & covers, Last.fm counts your plays. Two accounts, set up once.",
+                ),
                 style = TextStyle(fontFamily = Inter, fontSize = 13.5.sp, lineHeight = 20.sp, color = VsMuted),
             )
         }
@@ -224,10 +249,10 @@ private fun ConnectAccountCard(
 @Composable
 private fun AccountPill(state: AccountUiState) {
     val (text, tone) = when (state) {
-        is AccountUiState.Disconnected -> "GETRENNT" to dev.lsy.vinylscrobbler.ui.components.PillTone.Neutral
-        is AccountUiState.Connecting -> "VERBINDE …" to dev.lsy.vinylscrobbler.ui.components.PillTone.Neutral
-        is AccountUiState.Connected -> "● AKTIV" to dev.lsy.vinylscrobbler.ui.components.PillTone.Success
-        is AccountUiState.Error -> "FEHLER" to dev.lsy.vinylscrobbler.ui.components.PillTone.Danger
+        is AccountUiState.Disconnected -> tr("GETRENNT", "DISCONNECTED") to dev.lsy.vinylscrobbler.ui.components.PillTone.Neutral
+        is AccountUiState.Connecting -> tr("VERBINDE …", "CONNECTING …") to dev.lsy.vinylscrobbler.ui.components.PillTone.Neutral
+        is AccountUiState.Connected -> tr("● AKTIV", "● ACTIVE") to dev.lsy.vinylscrobbler.ui.components.PillTone.Success
+        is AccountUiState.Error -> tr("FEHLER", "ERROR") to dev.lsy.vinylscrobbler.ui.components.PillTone.Danger
     }
     dev.lsy.vinylscrobbler.ui.components.StatePill(text, tone)
 }
@@ -256,7 +281,7 @@ private fun AccountBody(
         is AccountUiState.Error -> {
             AlertRow(message = state.message)
             Spacer(Modifier.height(10.dp))
-            VsButton(text = "Erneut versuchen", onClick = onConnect, variant = ButtonVariant.Retry)
+            VsButton(text = tr("Erneut versuchen", "Try again"), onClick = onConnect, variant = ButtonVariant.Retry)
         }
     }
 }
@@ -338,7 +363,7 @@ private fun KofiLink(onClick: () -> Unit) {
             Icon(Icons.Rounded.Favorite, contentDescription = null, tint = VsKofi, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(Space.s2))
             Text(
-                text = "Kostenlos & werbefrei — unterstütze das Projekt auf Ko-fi",
+                text = tr("Kostenlos & werbefrei — unterstütze das Projekt auf Ko-fi", "Free & ad-free — support the project on Ko-fi"),
                 style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsFg2),
             )
         }
@@ -350,11 +375,10 @@ private fun ConnectActionBar(enabled: Boolean, syncing: Boolean, onContinue: () 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = VsBg.copy(alpha = 0.88f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, VsBorderSoft),
     ) {
         Column(Modifier.padding(start = Space.s5, end = Space.s5, top = 12.dp, bottom = 18.dp)) {
             VsButton(
-                text = if (syncing) "Sammlung wird geladen …" else "Weiter zur Sammlung",
+                text = if (syncing) tr("Sammlung wird geladen …", "Loading collection …") else tr("Weiter zur Sammlung", "Continue to collection"),
                 onClick = onContinue,
                 variant = ButtonVariant.Primary,
                 minHeight = 54.dp,
@@ -363,7 +387,7 @@ private fun ConnectActionBar(enabled: Boolean, syncing: Boolean, onContinue: () 
             )
             Spacer(Modifier.height(Space.s2))
             Text(
-                text = if (enabled) "Bereit — deine Sammlung wartet" else "Beide Konten verbinden, um fortzufahren",
+                text = if (enabled) tr("Bereit — deine Sammlung wartet", "Ready — your collection is waiting") else tr("Beide Konten verbinden, um fortzufahren", "Connect both accounts to continue"),
                 modifier = Modifier.fillMaxWidth(),
                 style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, color = VsMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )

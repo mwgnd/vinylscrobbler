@@ -46,6 +46,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.domain.model.Side
 import dev.lsy.vinylscrobbler.domain.model.Track
+import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.AnimatedCheck
 import dev.lsy.vinylscrobbler.ui.components.CoverArt
 import dev.lsy.vinylscrobbler.ui.components.MetaChip
@@ -61,7 +62,6 @@ import dev.lsy.vinylscrobbler.ui.theme.VsAccent
 import dev.lsy.vinylscrobbler.ui.theme.VsAccentOn
 import dev.lsy.vinylscrobbler.ui.theme.VsBg
 import dev.lsy.vinylscrobbler.ui.theme.VsBorder
-import dev.lsy.vinylscrobbler.ui.theme.VsBorderSoft
 import dev.lsy.vinylscrobbler.ui.theme.VsEasing
 import dev.lsy.vinylscrobbler.ui.theme.VsFg
 import dev.lsy.vinylscrobbler.ui.theme.VsFg2
@@ -121,12 +121,12 @@ fun TracklistScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = if (state.allSelected) "Ganze Platte gewählt" else "Ganze Platte auswählen",
+                            text = if (state.allSelected) tr("Ganze Platte gewählt", "Full record selected") else tr("Ganze Platte auswählen", "Select full record"),
                             style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = VsFg2),
                         )
                         Surface(onClick = viewModel::toggleAll, color = Color.Transparent, shape = RoundedCornerShape(8.dp)) {
                             Text(
-                                text = if (state.allSelected) "Auswahl aufheben" else "Alle wählen",
+                                text = if (state.allSelected) tr("Auswahl aufheben", "Clear selection") else tr("Alle wählen", "Select all"),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                                 style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VsAccent),
                             )
@@ -162,7 +162,6 @@ private fun TracklistAppBar(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = VsBg.copy(alpha = 0.92f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, VsBorderSoft),
     ) {
         Row(
             modifier = Modifier.padding(start = 6.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
@@ -195,7 +194,7 @@ private fun DiscogsLink(recordId: Long) {
         ) {
             Text("↗", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = VsAccent))
             Text(
-                text = "Platte auf Discogs ansehen",
+                text = tr("Platte auf Discogs ansehen", "View record on Discogs"),
                 style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsAccent),
             )
         }
@@ -215,7 +214,7 @@ private fun SideHeader(side: Side, allSelected: Boolean, onToggle: () -> Unit) {
             Box(Modifier.weight(1f).height(1.dp).background(VsBorder))
             Spacer(Modifier.width(10.dp))
             Text(
-                text = if (allSelected) "✓ ${side.tracks.size} GEWÄHLT" else "${side.tracks.size} TRACKS",
+                text = if (allSelected) tr("✓ ${side.tracks.size} GEWÄHLT", "✓ ${side.tracks.size} SELECTED") else "${side.tracks.size} TRACKS",
                 style = TextStyle(fontFamily = VsMono, fontSize = 10.sp, letterSpacing = 0.08.em, color = color),
             )
         }
@@ -270,7 +269,6 @@ private fun ScrobbleBar(state: TracklistUiState, onScrobble: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = VsSurface.copy(alpha = 0.92f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, VsBorderSoft),
     ) {
         Row(
             modifier = Modifier.padding(start = Space.s4, end = Space.s4, top = 12.dp, bottom = 18.dp),
@@ -278,16 +276,16 @@ private fun ScrobbleBar(state: TracklistUiState, onScrobble: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = if (state.selectedCount > 0) "${state.selectedCount} von ${state.totalTracks} ausgewählt" else "Nichts ausgewählt",
+                    text = if (state.selectedCount > 0) tr("${state.selectedCount} von ${state.totalTracks} ausgewählt", "${state.selectedCount} of ${state.totalTracks} selected") else tr("Nichts ausgewählt", "Nothing selected"),
                     style = TextStyle(fontFamily = Inter, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em, color = VsFg),
                 )
                 Spacer(Modifier.height(3.dp))
                 val subText: String
                 val subColor: Color
                 when {
-                    state.lastScrobbled -> { subText = "● ZULETZT GESCROBBELT · GERADE EBEN"; subColor = VsSuccess }
-                    state.selectedCount > 0 -> { subText = "SCROBBLE BEREIT"; subColor = VsMuted }
-                    else -> { subText = "TRACKS ANTIPPEN ZUM AUSWÄHLEN"; subColor = VsMuted }
+                    state.lastScrobbled -> { subText = tr("● ZULETZT GESCROBBELT · GERADE EBEN", "● JUST SCROBBLED · JUST NOW"); subColor = VsSuccess }
+                    state.selectedCount > 0 -> { subText = tr("SCROBBLE BEREIT", "READY TO SCROBBLE"); subColor = VsMuted }
+                    else -> { subText = tr("TRACKS ANTIPPEN ZUM AUSWÄHLEN", "TAP TRACKS TO SELECT"); subColor = VsMuted }
                 }
                 Text(subText, style = TextStyle(fontFamily = VsMono, fontSize = 10.sp, letterSpacing = 0.08.em, color = subColor))
             }
@@ -301,10 +299,10 @@ private fun ScrobbleBar(state: TracklistUiState, onScrobble: () -> Unit) {
 private fun ScrobbleButton(count: Int, busy: Boolean, onClick: () -> Unit) {
     val enabled = count > 0 && !busy
     val label = when {
-        busy -> "Scrobble …"
-        count == 0 -> "Tracks auswählen"
-        count == 1 -> "1 Track scrobbeln"
-        else -> "$count Tracks scrobbeln"
+        busy -> tr("Scrobble …", "Scrobble …")
+        count == 0 -> tr("Tracks auswählen", "Select tracks")
+        count == 1 -> tr("1 Track scrobbeln", "Scrobble 1 track")
+        else -> tr("$count Tracks scrobbeln", "Scrobble $count tracks")
     }
     Surface(
         onClick = onClick,
@@ -357,12 +355,12 @@ private fun ScrobbleOverlay(visible: Boolean, count: Int) {
                     }
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Gescrobbelt!",
+                        text = tr("Gescrobbelt!", "Scrobbled!"),
                         style = TextStyle(fontFamily = Inter, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03).em, color = VsFg),
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "${count} ${if (count == 1) "TRACK" else "TRACKS"} AN LAST.FM GESENDET",
+                        text = tr("${count} ${if (count == 1) "TRACK" else "TRACKS"} AN LAST.FM GESENDET", "${count} ${if (count == 1) "TRACK" else "TRACKS"} SENT TO LAST.FM"),
                         style = TextStyle(fontFamily = VsMono, fontSize = 11.sp, letterSpacing = 0.1.em, color = VsMuted),
                         textAlign = TextAlign.Center,
                     )

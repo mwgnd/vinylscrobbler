@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
+import dev.lsy.vinylscrobbler.i18n.LanguagePref
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -39,6 +40,7 @@ class SettingsStore(context: Context) {
         val PREF_PRESELECT_ALL = booleanPreferencesKey("pref_preselect_all")
         val PREF_SHOW_OVERLAY = booleanPreferencesKey("pref_show_overlay")
         val PREF_THEME_MODE = stringPreferencesKey("pref_theme_mode")
+        val PREF_LANGUAGE = stringPreferencesKey("pref_language")
         val LAST_SYNC_MILLIS = longPreferencesKey("last_sync_millis")
     }
 
@@ -174,6 +176,10 @@ class SettingsStore(context: Context) {
     val themeMode: Flow<ThemeMode> = store.data.map { ThemeMode.fromString(it[Keys.PREF_THEME_MODE]) }
 
     suspend fun setThemeMode(mode: ThemeMode) = store.edit { it[Keys.PREF_THEME_MODE] = mode.name }
+
+    val languagePref: Flow<LanguagePref> = store.data.map { LanguagePref.fromString(it[Keys.PREF_LANGUAGE]) }
+
+    suspend fun setLanguagePref(pref: LanguagePref) = store.edit { it[Keys.PREF_LANGUAGE] = pref.name }
 
     suspend fun setLastSync(millis: Long) = store.edit { it[Keys.LAST_SYNC_MILLIS] = millis }
 
