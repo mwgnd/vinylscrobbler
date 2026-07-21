@@ -21,3 +21,15 @@ fun formatSyncTime(millis: Long): String {
         else -> "HEUTE · " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
     }
 }
+
+fun formatRelativeDetailed(millis: Long): String {
+    val diff = System.currentTimeMillis() - millis
+    val minutes = diff / 60000L
+    return when {
+        millis <= 0L -> ""
+        minutes < 1L -> "GERADE EBEN"
+        minutes < 60L -> "VOR $minutes MIN"
+        minutes < 24L * 60L -> "VOR ${minutes / 60L} STD"
+        else -> SimpleDateFormat("dd.MM.yy · HH:mm", Locale.getDefault()).format(Date(millis))
+    }
+}

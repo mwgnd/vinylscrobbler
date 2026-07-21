@@ -24,3 +24,11 @@ data class TrackEntity(
     val title: String,
     val sortIndex: Int,
 )
+
+@Entity(tableName = "scrobbles")
+data class ScrobbleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val artist: String,
+    val track: String,
+    val timestamp: Long,
+)

@@ -9,7 +9,7 @@ data class DiscogsCollection(
     val pagination: DiscogsPagination? = null,
 )
 
-data class DiscogsPagination(val pages: Int = 1, val page: Int = 1)
+data class DiscogsPagination(val pages: Int = 1, val page: Int = 1, val items: Int = 0)
 
 data class DiscogsCollectionItem(
     val id: Long = 0,

@@ -1,0 +1,52 @@
+package dev.lsy.vinylscrobbler.ui.screens
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
+import dev.lsy.vinylscrobbler.domain.model.Record
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class CollectionUiState(
+    val records: List<Record> = emptyList(),
+    val query: String = "",
+    val refreshing: Boolean = false,
+) {
+    val filtered: List<Record> =
+        if (query.isBlank()) records
+        else records.filter { (it.title + " " + it.artist).contains(query, ignoreCase = true) }
+
+    val totalCount: Int get() = records.size
+}
+
+class CollectionViewModel(private val repository: CollectionRepository) : ViewModel() {
+
+    private val _state = MutableStateFlow(CollectionUiState())
+    val state: StateFlow<CollectionUiState> = _state
+
+    init {
+        viewModelScope.launch {
+            repository.observeCollection().collect { records ->
+                _state.update { it.copy(records = records) }
+            }
+        }
+        viewModelScope.launch {
+            if (repository.recordCount() == 0) repository.refresh()
+        }
+    }
+
+    fun setQuery(query: String) = _state.update { it.copy(query = query) }
+
+    fun refresh() {
+        if (_state.value.refreshing) return
+        _state.update { it.copy(refreshing = true) }
+        viewModelScope.launch {
+            repository.refresh()
+            delay(700)
+            _state.update { it.copy(refreshing = false) }
+        }
+    }
+}

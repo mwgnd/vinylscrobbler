@@ -3,9 +3,12 @@ package dev.lsy.vinylscrobbler.di
 import android.content.Context
 import androidx.room.Room
 import dev.lsy.vinylscrobbler.data.Config
+import dev.lsy.vinylscrobbler.data.auth.AuthCoordinator
+import dev.lsy.vinylscrobbler.data.db.MIGRATION_1_2
 import dev.lsy.vinylscrobbler.data.db.VinylDatabase
 import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsApi
+import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsOAuthClient
 import dev.lsy.vinylscrobbler.data.remote.discogs.OAuth1Interceptor
 import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmApi
 import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmClient
@@ -27,7 +30,16 @@ class ServiceLocator(context: Context) {
     val settings = SettingsStore(appContext)
 
     private val database: VinylDatabase =
-        Room.databaseBuilder(appContext, VinylDatabase::class.java, "vinyl.db").build()
+        Room.databaseBuilder(appContext, VinylDatabase::class.java, "vinyl.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
+
+    private val baseHttp: OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+        .build()
+
+    private val discogsOAuth: DiscogsOAuthClient? =
+        if (Config.hasDiscogsKeys) DiscogsOAuthClient(baseHttp, Config.discogsConsumerKey, Config.discogsConsumerSecret) else null
 
     private val discogsApi: DiscogsApi? =
         if (Config.hasDiscogsKeys) buildDiscogsApi() else null
@@ -39,8 +51,9 @@ class ServiceLocator(context: Context) {
 
     val collectionRepository = CollectionRepository(database.collectionDao(), discogsApi, settings)
     val accountsRepository = AccountsRepository(discogsApi, lastFmClient, settings)
-    val scrobbleRepository = ScrobbleRepository(lastFmClient, settings)
+    val scrobbleRepository = ScrobbleRepository(lastFmClient, settings, database.scrobbleDao())
     val settingsRepository = SettingsRepository(appContext, settings)
+    val authCoordinator = AuthCoordinator(settings, accountsRepository, discogsOAuth, discogsApi, lastFmClient)
 
     private fun buildDiscogsApi(): DiscogsApi {
         val oauth = OAuth1Interceptor(
@@ -48,10 +61,7 @@ class ServiceLocator(context: Context) {
             consumerSecret = Config.discogsConsumerSecret,
             tokenProvider = { runBlocking { settings.discogsToken.first() } },
         )
-        val client = OkHttpClient.Builder()
-            .addInterceptor(oauth)
-            .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
-            .build()
+        val client = baseHttp.newBuilder().addInterceptor(oauth).build()
         return Retrofit.Builder()
             .baseUrl("https://api.discogs.com/")
             .client(client)
@@ -63,6 +73,7 @@ class ServiceLocator(context: Context) {
     private fun buildLastFmClient(): LastFmClient {
         val api = Retrofit.Builder()
             .baseUrl("https://ws.audioscrobbler.com/")
+            .client(baseHttp)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(LastFmApi::class.java)

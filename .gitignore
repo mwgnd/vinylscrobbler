@@ -1,8 +1,10 @@
 # --- Handoff-Kontext: bleibt lokal, wird nie committet ---
-vinylscrobbler-spec.md
-screens/
-index.html
-critique.json
+# (führende / verankert die Muster im Root, damit sie NICHT auf gleichnamige
+#  Unterordner wie app/.../ui/screens/ durchschlagen)
+/vinylscrobbler-spec.md
+/screens/
+/index.html
+/critique.json
 .DS_Store
 .claude/
 

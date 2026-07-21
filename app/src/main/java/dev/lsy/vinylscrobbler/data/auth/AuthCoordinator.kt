@@ -1,0 +1,200 @@
+package dev.lsy.vinylscrobbler.data.auth
+
+import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
+import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsApi
+import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsOAuthClient
+import dev.lsy.vinylscrobbler.data.remote.discogs.oauthEncode
+import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmClient
+import dev.lsy.vinylscrobbler.data.repository.AccountsRepository
+import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
+import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import retrofit2.HttpException
+
+sealed interface AuthStart {
+    data object CompletedInline : AuthStart
+    data class OpenBrowser(val url: String) : AuthStart
+    data class Failed(val message: String) : AuthStart
+}
+
+class AuthCoordinator(
+    private val settings: SettingsStore,
+    private val accounts: AccountsRepository,
+    private val discogsOAuth: DiscogsOAuthClient?,
+    private val discogsApi: DiscogsApi?,
+    private val lastFm: LastFmClient?,
+) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private val _discogsError = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val discogsError: SharedFlow<String> = _discogsError.asSharedFlow()
+
+    private val _lastFmError = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val lastFmError: SharedFlow<String> = _lastFmError.asSharedFlow()
+
+    @Volatile var discogsBrowserOpen: Boolean = false
+        private set
+
+    @Volatile var lastFmBrowserOpen: Boolean = false
+        private set
+
+    private var lastFmPollJob: Job? = null
+
+    val hasDiscogs: Boolean = discogsOAuth != null && discogsApi != null
+    val hasLastFm: Boolean = lastFm != null
+
+    suspend fun hasPendingDiscogs(): Boolean = settings.getDiscogsRequestToken() != null
+
+    suspend fun pendingLastFmToken(): String? = settings.getLastFmRequestToken()
+
+    suspend fun startDiscogs(): AuthStart {
+        if (!hasDiscogs) {
+            scope.launch { accounts.connectDiscogs() }
+            return AuthStart.CompletedInline
+        }
+        return try {
+            val (token, secret) = withContext(Dispatchers.IO) { discogsOAuth!!.requestToken() }
+            settings.setDiscogsRequestToken(token, secret)
+            discogsBrowserOpen = true
+            AuthStart.OpenBrowser("https://www.discogs.com/oauth/authorize?oauth_token=${oauthEncode(token)}")
+        } catch (t: Throwable) {
+            AuthStart.Failed(t.message ?: "Discogs-Request-Token fehlgeschlagen")
+        }
+    }
+
+    suspend fun startLastFm(): AuthStart {
+        if (!hasLastFm) {
+            scope.launch { accounts.connectLastFm() }
+            return AuthStart.CompletedInline
+        }
+        val lf = lastFm!!
+        return try {
+            val token = withContext(Dispatchers.IO) { lf.getToken() }
+            settings.setLastFmRequestToken(token)
+            lastFmBrowserOpen = true
+            pollLastFm(token)
+            AuthStart.OpenBrowser(lf.authorizeUrl(token))
+        } catch (t: Throwable) {
+            AuthStart.Failed(t.message ?: "Last.fm-Token fehlgeschlagen")
+        }
+    }
+
+    fun resumeLastFmPoll(token: String) {
+        if (hasLastFm) pollLastFm(token)
+    }
+
+    suspend fun completeDiscogs(rtFromCallback: String?, verifier: String?) {
+        discogsBrowserOpen = false
+        if (verifier.isNullOrBlank()) {
+            settings.clearDiscogsRequestToken()
+            _discogsError.emit("Discogs-Autorisierung abgebrochen.")
+            return
+        }
+        if (!hasDiscogs) {
+            settings.clearDiscogsRequestToken()
+            _discogsError.emit("Discogs-Schlüssel nicht konfiguriert.")
+            return
+        }
+        val oauth = discogsOAuth!!
+        val api = discogsApi!!
+        val stored = settings.getDiscogsRequestToken()
+        if (stored == null) {
+            _discogsError.emit("Auth-Session abgelaufen — bitte erneut versuchen.")
+            return
+        }
+        val (rtToken, rtSecret) = stored
+        try {
+            val (accessToken, accessSecret) = withContext(Dispatchers.IO) {
+                oauth.accessToken(rtToken, rtSecret, verifier)
+            }
+            settings.setDiscogsAccessToken(accessToken, accessSecret)
+            val username = withContext(Dispatchers.IO) { api.identity().username }
+            val count = runCatching {
+                withContext(Dispatchers.IO) { api.collection(username, perPage = 1, page = 1).pagination?.items ?: 0 }
+            }.getOrDefault(0)
+            settings.setDiscogsConnected(DiscogsAccount(username, count))
+            settings.clearDiscogsRequestToken()
+        } catch (t: Throwable) {
+            settings.clearDiscogsRequestToken()
+            _discogsError.emit(t.message ?: "Discogs-Authentifizierung fehlgeschlagen")
+        }
+    }
+
+    suspend fun cancelDiscogs() {
+        discogsBrowserOpen = false
+        settings.clearDiscogsRequestToken()
+    }
+
+    suspend fun cancelLastFm() {
+        lastFmPollJob?.cancel()
+        lastFmBrowserOpen = false
+        settings.clearLastFmRequestToken()
+    }
+
+    private fun pollLastFm(token: String) {
+        lastFmPollJob?.cancel()
+        val lf = lastFm!!
+        lastFmPollJob = scope.launch {
+            val deadline = System.currentTimeMillis() + POLL_TIMEOUT_MILLIS
+            while (isActive && System.currentTimeMillis() < deadline) {
+                try {
+                    val session = withContext(Dispatchers.IO) { lf.getSession(token) }
+                    val info = runCatching {
+                        withContext(Dispatchers.IO) { lf.userInfo(session.username) }
+                    }.getOrNull()
+                    settings.setLastFmConnected(
+                        account = LastFmAccount(session.username, info?.playcount ?: 0),
+                        sessionKey = session.sessionKey,
+                    )
+                    settings.clearLastFmRequestToken()
+                    lastFmBrowserOpen = false
+                    return@launch
+                } catch (t: Throwable) {
+                    if (isPermanentLastFmError(t)) {
+                        settings.clearLastFmRequestToken()
+                        lastFmBrowserOpen = false
+                        _lastFmError.emit(lastFmErrorMessage(t))
+                        return@launch
+                    }
+                }
+                delay(POLL_INTERVAL_MILLIS)
+            }
+            settings.clearLastFmRequestToken()
+            lastFmBrowserOpen = false
+            _lastFmError.emit("Zeitüberschreitung — bitte erneut versuchen.")
+        }
+    }
+
+    private fun isPermanentLastFmError(t: Throwable): Boolean {
+        val http = t as? HttpException ?: return false
+        val body = runCatching { http.response()?.errorBody()?.string().orEmpty() }.getOrDefault("")
+        val code = PERMANENT_ERROR_CODE.find(body)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: -1
+        return code in PERMANENT_LASTFM_CODES
+    }
+
+    private fun lastFmErrorMessage(t: Throwable): String {
+        val http = t as? HttpException
+        val body = runCatching { http?.response()?.errorBody()?.string().orEmpty() }.getOrDefault("")
+        val message = LASTFM_MESSAGE.find(body)?.groupValues?.getOrNull(1)
+        return message ?: t.message ?: "Last.fm-Autorisierung fehlgeschlagen"
+    }
+
+    private companion object {
+        const val POLL_INTERVAL_MILLIS = 2500L
+        const val POLL_TIMEOUT_MILLIS = 6 * 60 * 1000L
+        val PERMANENT_LASTFM_CODES = setOf(4, 13, 26)
+        val PERMANENT_ERROR_CODE = Regex("\"error\"\\s*:\\s*(\\d+)")
+        val LASTFM_MESSAGE = Regex("\"message\"\\s*:\\s*\"([^\"]+)\"")
+    }
+}

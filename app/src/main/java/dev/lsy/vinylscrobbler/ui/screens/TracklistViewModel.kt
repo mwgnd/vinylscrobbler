@@ -1,0 +1,102 @@
+package dev.lsy.vinylscrobbler.ui.screens
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
+import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
+import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
+import dev.lsy.vinylscrobbler.domain.model.Record
+import dev.lsy.vinylscrobbler.domain.model.Side
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class TracklistUiState(
+    val record: Record? = null,
+    val selected: Set<String> = emptySet(),
+    val busy: Boolean = false,
+    val showOverlay: Boolean = false,
+    val overlayCount: Int = 0,
+    val lastScrobbled: Boolean = false,
+) {
+    val totalTracks: Int get() = record?.trackCount ?: 0
+    val selectedCount: Int get() = selected.size
+    val allSelected: Boolean get() = totalTracks > 0 && selectedCount == totalTracks
+}
+
+class TracklistViewModel(
+    recordId: Long,
+    private val collection: CollectionRepository,
+    private val scrobbler: ScrobbleRepository,
+    private val settings: SettingsRepository,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(TracklistUiState())
+    val state: StateFlow<TracklistUiState> = _state
+
+    private var overlayEnabled: Boolean = true
+
+    init {
+        viewModelScope.launch {
+            settings.showOverlay.collect { overlayEnabled = it }
+        }
+        viewModelScope.launch {
+            val record = collection.getRecord(recordId) ?: return@launch
+            val preselect = settings.preselectAll.first()
+            _state.update {
+                it.copy(
+                    record = record,
+                    selected = if (preselect) record.allTracks.map { t -> t.position }.toSet() else emptySet(),
+                )
+            }
+        }
+    }
+
+    fun toggleTrack(position: String) {
+        _state.update { s ->
+            val next = s.selected.toMutableSet()
+            if (!next.add(position)) next.remove(position)
+            s.copy(selected = next, lastScrobbled = false)
+        }
+    }
+
+    fun toggleSide(side: Side) {
+        _state.update { s ->
+            val next = s.selected.toMutableSet()
+            val positions = side.tracks.map { it.position }
+            if (positions.all { it in next }) positions.forEach { next.remove(it) } else positions.forEach { next.add(it) }
+            s.copy(selected = next, lastScrobbled = false)
+        }
+    }
+
+    fun toggleAll() {
+        _state.update { s ->
+            val record = s.record ?: return@update s
+            val all = record.allTracks.map { it.position }
+            val next = if (s.selected.size == all.size) emptySet() else all.toSet()
+            s.copy(selected = next, lastScrobbled = false)
+        }
+    }
+
+    fun scrobble() {
+        val current = _state.value
+        val record = current.record ?: return
+        if (current.busy || current.selected.isEmpty()) return
+        val tracks = record.allTracks.filter { it.position in current.selected }
+        _state.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            scrobbler.scrobble(record.artist, tracks)
+            val count = tracks.size
+            if (overlayEnabled) {
+                _state.update { it.copy(busy = false, showOverlay = true, overlayCount = count) }
+                delay(2000)
+                _state.update { it.copy(showOverlay = false, selected = emptySet(), lastScrobbled = true) }
+            } else {
+                _state.update { it.copy(busy = false, selected = emptySet(), lastScrobbled = true) }
+            }
+        }
+    }
+}

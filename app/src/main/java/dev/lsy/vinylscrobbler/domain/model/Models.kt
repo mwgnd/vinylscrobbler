@@ -23,3 +23,9 @@ data class Track(
     val position: String,
     val title: String,
 )
+
+data class Scrobble(
+    val artist: String,
+    val track: String,
+    val timestamp: Long,
+)

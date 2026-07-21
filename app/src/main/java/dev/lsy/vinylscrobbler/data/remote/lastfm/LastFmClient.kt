@@ -21,6 +21,15 @@ class LastFmClient(
         )
     }
 
+    fun authorizeUrl(token: String): String =
+        "https://www.last.fm/api/auth/?api_key=$apiKey&token=" +
+            java.net.URLEncoder.encode(token, "UTF-8")
+
+    suspend fun getToken(): String {
+        val response = api.call(signed("method" to "auth.getToken"))
+        return response.get("token").asString
+    }
+
     suspend fun userInfo(user: String): LastFmUser {
         val response = api.call(
             mapOf(

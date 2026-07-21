@@ -11,6 +11,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "vinylscrobbler")
@@ -25,11 +26,14 @@ class SettingsStore(context: Context) {
         val DISCOGS_RECORDS = intPreferencesKey("discogs_records")
         val DISCOGS_TOKEN = stringPreferencesKey("discogs_token")
         val DISCOGS_TOKEN_SECRET = stringPreferencesKey("discogs_token_secret")
+        val DISCOGS_RT_TOKEN = stringPreferencesKey("discogs_rt_token")
+        val DISCOGS_RT_SECRET = stringPreferencesKey("discogs_rt_secret")
 
         val LASTFM_CONNECTED = booleanPreferencesKey("lastfm_connected")
         val LASTFM_USERNAME = stringPreferencesKey("lastfm_username")
         val LASTFM_SESSION_KEY = stringPreferencesKey("lastfm_session_key")
         val LASTFM_SCROBBLES = intPreferencesKey("lastfm_scrobbles")
+        val LASTFM_REQUEST_TOKEN = stringPreferencesKey("lastfm_request_token")
 
         val PREF_PRESELECT_ALL = booleanPreferencesKey("pref_preselect_all")
         val PREF_SHOW_OVERLAY = booleanPreferencesKey("pref_show_overlay")
@@ -89,6 +93,36 @@ class SettingsStore(context: Context) {
             p.remove(Keys.DISCOGS_RECORDS)
             p.remove(Keys.DISCOGS_TOKEN)
             p.remove(Keys.DISCOGS_TOKEN_SECRET)
+            p.remove(Keys.DISCOGS_RT_TOKEN)
+            p.remove(Keys.DISCOGS_RT_SECRET)
+        }
+    }
+
+    suspend fun setDiscogsRequestToken(token: String, secret: String) {
+        store.edit { p ->
+            p[Keys.DISCOGS_RT_TOKEN] = token
+            p[Keys.DISCOGS_RT_SECRET] = secret
+        }
+    }
+
+    suspend fun getDiscogsRequestToken(): Pair<String, String>? {
+        val p = store.data.first()
+        val token = p[Keys.DISCOGS_RT_TOKEN]
+        val secret = p[Keys.DISCOGS_RT_SECRET]
+        return if (!token.isNullOrEmpty() && !secret.isNullOrEmpty()) token to secret else null
+    }
+
+    suspend fun clearDiscogsRequestToken() {
+        store.edit { p ->
+            p.remove(Keys.DISCOGS_RT_TOKEN)
+            p.remove(Keys.DISCOGS_RT_SECRET)
+        }
+    }
+
+    suspend fun setDiscogsAccessToken(token: String, secret: String) {
+        store.edit { p ->
+            p[Keys.DISCOGS_TOKEN] = token
+            p[Keys.DISCOGS_TOKEN_SECRET] = secret
         }
     }
 
@@ -114,7 +148,21 @@ class SettingsStore(context: Context) {
             p.remove(Keys.LASTFM_USERNAME)
             p.remove(Keys.LASTFM_SCROBBLES)
             p.remove(Keys.LASTFM_SESSION_KEY)
+            p.remove(Keys.LASTFM_REQUEST_TOKEN)
         }
+    }
+
+    suspend fun setLastFmRequestToken(token: String) {
+        store.edit { it[Keys.LASTFM_REQUEST_TOKEN] = token }
+    }
+
+    suspend fun getLastFmRequestToken(): String? {
+        val token = store.data.first()[Keys.LASTFM_REQUEST_TOKEN]
+        return token?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun clearLastFmRequestToken() {
+        store.edit { it.remove(Keys.LASTFM_REQUEST_TOKEN) }
     }
 
     suspend fun setPreselectAll(value: Boolean) = store.edit { it[Keys.PREF_PRESELECT_ALL] = value }

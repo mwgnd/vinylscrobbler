@@ -1,0 +1,476 @@
+package dev.lsy.vinylscrobbler.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.lsy.vinylscrobbler.BuildConfig
+import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
+import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
+import dev.lsy.vinylscrobbler.ui.components.ButtonVariant
+import dev.lsy.vinylscrobbler.ui.components.PillTone
+import dev.lsy.vinylscrobbler.ui.components.ServiceKind
+import dev.lsy.vinylscrobbler.ui.components.ServiceMark
+import dev.lsy.vinylscrobbler.ui.components.StatePill
+import dev.lsy.vinylscrobbler.ui.components.VsButton
+import dev.lsy.vinylscrobbler.ui.components.VsIconButton
+import dev.lsy.vinylscrobbler.ui.theme.Inter
+import dev.lsy.vinylscrobbler.ui.theme.RadiusSm
+import dev.lsy.vinylscrobbler.ui.theme.ShapeMd
+import dev.lsy.vinylscrobbler.ui.theme.ShapePill
+import dev.lsy.vinylscrobbler.ui.theme.ShapeSm
+import dev.lsy.vinylscrobbler.ui.theme.Space
+import dev.lsy.vinylscrobbler.ui.theme.VsAccent
+import dev.lsy.vinylscrobbler.ui.theme.VsBg
+import dev.lsy.vinylscrobbler.ui.theme.VsBorder
+import dev.lsy.vinylscrobbler.ui.theme.VsBorderSoft
+import dev.lsy.vinylscrobbler.ui.theme.VsDanger
+import dev.lsy.vinylscrobbler.ui.theme.VsFg
+import dev.lsy.vinylscrobbler.ui.theme.VsFg2
+import dev.lsy.vinylscrobbler.ui.theme.VsKofi
+import dev.lsy.vinylscrobbler.ui.theme.VsMono
+import dev.lsy.vinylscrobbler.ui.theme.VsMuted
+import dev.lsy.vinylscrobbler.ui.theme.VsSuccess
+import dev.lsy.vinylscrobbler.ui.theme.VsSurface
+import dev.lsy.vinylscrobbler.ui.theme.VsSurfaceWarm
+import dev.lsy.vinylscrobbler.ui.vsViewModel
+import dev.lsy.vinylscrobbler.util.formatBytes
+import dev.lsy.vinylscrobbler.util.formatNumber
+import dev.lsy.vinylscrobbler.util.formatSyncTime
+
+@Composable
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenScrobbles: () -> Unit,
+    viewModel: SettingsViewModel = vsViewModel { locator, _ ->
+        SettingsViewModel(locator.settingsRepository, locator.accountsRepository, locator.collectionRepository, locator.scrobbleRepository)
+    },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+
+    Column(Modifier.fillMaxSize()) {
+        SettingsAppBar(onBack = onBack)
+
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = Space.s4, end = Space.s4, bottom = Space.s6),
+        ) {
+            Spacer(Modifier.height(14.dp))
+            SupportCard(onDonate = { uriHandler.openUri("https://ko-fi.com/") })
+
+            Eyebrow("KONTEN", top = 22.dp)
+            DiscogsCard(state = state, onConnect = viewModel::connectDiscogs, onDisconnect = viewModel::disconnectDiscogs, onResync = viewModel::resyncDiscogs)
+            Spacer(Modifier.height(10.dp))
+            LastFmCard(state = state, onConnect = viewModel::connectLastFm, onDisconnect = viewModel::disconnectLastFm)
+            Spacer(Modifier.height(10.dp))
+            ScrobblesEntry(count = state.scrobbleCount, onOpen = onOpenScrobbles)
+
+            Eyebrow("SCROBBLING", top = 22.dp)
+            SettingsCard {
+                SwitchRow("Beim Öffnen alle Tracks wählen", "Trackliste startet mit voller Auswahl", state.preselectAll, viewModel::togglePreselectAll, divider = true)
+                SwitchRow("Erfolgs-Overlay zeigen", "Bestätigung nach jedem Scrobble", state.showOverlay, viewModel::toggleShowOverlay, divider = false)
+            }
+
+            Eyebrow("APP", top = 22.dp)
+            SettingsCard {
+                CacheRow(state = state, onClear = viewModel::clearCache)
+                ValueRow("Letzter Sync", null, formatSyncTime(state.lastSyncMillis), divider = true)
+                ValueRow("Version", null, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", divider = false)
+            }
+
+            Eyebrow("GEFAHRENZONE", top = 22.dp)
+            DangerCard(state = state, onWipe = viewModel::onWipeTap)
+        }
+    }
+}
+
+@Composable
+private fun SettingsAppBar(onBack: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = VsBg.copy(alpha = 0.92f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, VsBorderSoft),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 10.dp, end = Space.s4, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VsIconButton(onClick = onBack, bordered = false, size = 46.dp, contentDescription = "Zurück") {
+                Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = VsFg, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(6.dp))
+            Text("Einstellungen", style = TextStyle(fontFamily = Inter, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg))
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "v${BuildConfig.VERSION_NAME}",
+                modifier = Modifier.border(1.dp, VsBorder, ShapePill).background(VsSurface, ShapePill).padding(horizontal = 9.dp, vertical = 5.dp),
+                style = TextStyle(fontFamily = VsMono, fontSize = 10.sp, color = VsMuted),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Eyebrow(text: String, top: androidx.compose.ui.unit.Dp) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(start = 2.dp, top = top, bottom = 10.dp),
+        style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, letterSpacing = 0.18.em, color = VsMuted),
+    )
+}
+
+@Composable
+private fun SupportCard(onDonate: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = ShapeMd,
+        color = VsSurface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, VsKofi.copy(alpha = 0.28f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(Space.s4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(42.dp).background(VsKofi, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Projekt unterstützen", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em, color = VsFg))
+                Spacer(Modifier.height(2.dp))
+                Text("Kostenlos & werbefrei — ein Kaffee hält die Platten am Drehen.", style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsMuted))
+            }
+            Spacer(Modifier.width(12.dp))
+            Surface(onClick = onDonate, shape = ShapePill, color = VsKofi, modifier = Modifier.height(44.dp)) {
+                Row(
+                    modifier = Modifier.padding(horizontal = Space.s4),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Text("Spenden", style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScrobblesEntry(count: Int, onOpen: () -> Unit) {
+    SettingsCard {
+        Surface(onClick = onOpen, color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.padding(vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.size(34.dp).background(VsSurfaceWarm, androidx.compose.foundation.shape.RoundedCornerShape(9.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.History, contentDescription = null, tint = VsFg2, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Letzte Scrobbles", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+                    Spacer(Modifier.height(2.dp))
+                    Text("Chronologische Historie dieser App", style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+                }
+                Spacer(Modifier.width(12.dp))
+                Text("$count", style = TextStyle(fontFamily = VsMono, fontSize = 12.sp, color = VsFg2))
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = VsMuted, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = ShapeMd,
+        color = VsSurface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, VsBorder),
+    ) {
+        Column(Modifier.padding(horizontal = Space.s4)) { content() }
+    }
+}
+
+@Composable
+private fun DiscogsCard(state: SettingsUiState, onConnect: () -> Unit, onDisconnect: () -> Unit, onResync: () -> Unit) {
+    AccountCard(
+        kind = ServiceKind.Discogs,
+        name = "Discogs",
+        role = discogsRole(state),
+        connected = state.discogs != null,
+        connecting = state.connectingDiscogs,
+        connectLabel = "Mit Discogs verbinden",
+        onConnect = onConnect,
+        disconnectLabel = "Trennen",
+        onDisconnect = onDisconnect,
+        resyncLabel = "Sammlung neu laden",
+        resyncing = state.resyncingDiscogs,
+        onResync = onResync,
+    )
+}
+
+@Composable
+private fun LastFmCard(state: SettingsUiState, onConnect: () -> Unit, onDisconnect: () -> Unit) {
+    AccountCard(
+        kind = ServiceKind.LastFm,
+        name = "Last.fm",
+        role = lastFmRole(state),
+        connected = state.lastFm != null,
+        connecting = state.connectingLastFm,
+        connectLabel = "Mit Last.fm verbinden",
+        onConnect = onConnect,
+        disconnectLabel = "Trennen",
+        onDisconnect = onDisconnect,
+        resyncLabel = null,
+        resyncing = false,
+        onResync = null,
+    )
+}
+
+private fun discogsRole(state: SettingsUiState): String = when {
+    state.connectingDiscogs -> "OAuth-Handshake läuft …"
+    state.discogs != null -> "@${state.discogs.username} · ${state.discogs.recordCount} Platten"
+    else -> "Nicht verbunden"
+}
+
+private fun lastFmRole(state: SettingsUiState): String = when {
+    state.connectingLastFm -> "OAuth-Handshake läuft …"
+    state.lastFm != null -> "@${state.lastFm.username} · ${formatNumber(state.lastFm.scrobbleCount)} Scrobbles"
+    else -> "Nicht verbunden"
+}
+
+@Composable
+private fun AccountCard(
+    kind: ServiceKind,
+    name: String,
+    role: String,
+    connected: Boolean,
+    connecting: Boolean,
+    connectLabel: String,
+    onConnect: () -> Unit,
+    disconnectLabel: String,
+    onDisconnect: () -> Unit,
+    resyncLabel: String?,
+    resyncing: Boolean,
+    onResync: (() -> Unit)?,
+) {
+    SettingsCard {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ServiceMark(kind, size = 38.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(name, style = TextStyle(fontFamily = Inter, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em, color = VsFg))
+                Spacer(Modifier.height(1.dp))
+                Text(role, style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted), maxLines = 1)
+            }
+            when {
+                connected -> StatePill("VERBUNDEN", PillTone.Success)
+                connecting -> StatePill("VERBINDE …", PillTone.Neutral)
+                else -> StatePill("GETRENNT", PillTone.Neutral)
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.s2),
+        ) {
+            when {
+                connecting -> VsButton("Verbinde …", onClick = {}, loading = true, enabled = false, minHeight = 44.dp)
+                connected -> {
+                    if (resyncLabel != null && onResync != null) {
+                        VsButton(
+                            text = if (resyncing) "Lade neu …" else resyncLabel,
+                            onClick = onResync,
+                            loading = resyncing,
+                            minHeight = 44.dp,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    VsButton(
+                        text = disconnectLabel,
+                        onClick = onDisconnect,
+                        variant = ButtonVariant.Danger,
+                        minHeight = 44.dp,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                else -> VsButton(connectLabel, onClick = onConnect, variant = ButtonVariant.Primary, minHeight = 44.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onToggle: () -> Unit, divider: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+        }
+        Spacer(Modifier.width(14.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = { onToggle() },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                uncheckedThumbColor = Color.White,
+                checkedTrackColor = VsAccent,
+                uncheckedTrackColor = VsSurfaceWarm,
+                checkedBorderColor = VsAccent,
+                uncheckedBorderColor = VsBorder,
+            ),
+        )
+    }
+    if (divider) androidx.compose.material3.HorizontalDivider(color = VsBorderSoft, thickness = 1.dp)
+}
+
+@Composable
+private fun CacheRow(state: SettingsUiState, onClear: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Cover-Cache", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+            Spacer(Modifier.height(2.dp))
+            Text("Bilder deiner Sammlung", style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = formatBytes(state.cacheBytes),
+            style = TextStyle(fontFamily = VsMono, fontSize = 12.sp, color = VsFg2),
+        )
+        Spacer(Modifier.width(Space.s2))
+        MiniButton(
+            label = when {
+                state.clearingCache -> "Leere …"
+                state.cacheBytes == 0L -> "Bereinigt"
+                else -> "Leeren"
+            },
+            onClick = onClear,
+            enabled = !state.clearingCache,
+        )
+    }
+    androidx.compose.material3.HorizontalDivider(color = VsBorderSoft, thickness = 1.dp)
+}
+
+@Composable
+private fun ValueRow(title: String, subtitle: String?, value: String, divider: Boolean) {
+    Column {
+        if (divider) Spacer(Modifier.height(0.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+                if (subtitle != null) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(subtitle, style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Text(value, style = TextStyle(fontFamily = VsMono, fontSize = 12.sp, color = VsFg2))
+        }
+    }
+}
+
+@Composable
+private fun MiniButton(label: String, onClick: () -> Unit, enabled: Boolean) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = ShapePill,
+        color = VsSurface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, VsBorder),
+        modifier = Modifier.height(36.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+            Text(label, style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = VsFg2))
+        }
+    }
+}
+
+@Composable
+private fun DangerCard(state: SettingsUiState, onWipe: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = ShapeMd,
+        color = VsSurface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, VsDanger.copy(alpha = 0.30f)),
+    ) {
+        Column(Modifier.padding(horizontal = Space.s4)) {
+            Text(
+                "Alle Daten zurücksetzen",
+                modifier = Modifier.padding(top = 14.dp),
+                style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = VsDanger),
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "Entfernt beide Konten, die Auswahl und alle lokalen Einstellungen von diesem Gerät.",
+                style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 18.sp, color = VsMuted),
+            )
+            Spacer(Modifier.height(12.dp))
+            VsButton(
+                text = if (state.wipeArmed) "Wirklich? Tippe erneut" else "Zurücksetzen",
+                onClick = onWipe,
+                variant = if (state.wipeArmed) ButtonVariant.DangerFilled else ButtonVariant.Danger,
+                minHeight = 44.dp,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = state.wipedNote.orEmpty(),
+                style = TextStyle(fontFamily = VsMono, fontSize = 11.sp, letterSpacing = 0.04.em, color = VsSuccess),
+                modifier = Modifier.height(14.dp),
+            )
+            Spacer(Modifier.height(0.dp))
+        }
+    }
+}
