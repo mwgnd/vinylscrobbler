@@ -1,0 +1,39 @@
+# --- Handoff-Kontext: bleibt lokal, wird nie committet ---
+vinylscrobbler-spec.md
+screens/
+index.html
+critique.json
+.DS_Store
+.claude/
+
+# --- Gradle ---
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# --- Android / IntelliJ ---
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# --- Artefakte ---
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+release/
+
+# --- Secrets / Keys (niemals committen) ---
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+
+# --- OS / Logs ---
+*.log
+hs_err_pid*
