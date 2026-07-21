@@ -1,45 +1,65 @@
 package dev.lsy.vinylscrobbler
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import dev.lsy.vinylscrobbler.ui.components.VinylDisc
-import dev.lsy.vinylscrobbler.ui.theme.Space
+import androidx.lifecycle.lifecycleScope
+import dev.lsy.vinylscrobbler.data.auth.AuthScheme
+import dev.lsy.vinylscrobbler.ui.nav.AppNavHost
+import dev.lsy.vinylscrobbler.ui.nav.Routes
 import dev.lsy.vinylscrobbler.ui.theme.VinylTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
+
+    private val locator by lazy { (application as VinylScrobblerApp).locator }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val startDestination = runBlocking {
+            val discogs = locator.settingsRepository.discogsAccount.first()
+            val lastFm = locator.settingsRepository.lastFmAccount.first()
+            if (discogs != null && lastFm != null) Routes.COLLECTION else Routes.CONNECT
+        }
+
         setContent {
             VinylTheme {
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().systemBarsPadding(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Space.s5),
-                        ) {
-                            VinylDisc(Modifier.size(116.dp))
-                            Text("VinylScrobbler", style = MaterialTheme.typography.headlineLarge)
-                        }
-                    }
+                    AppNavHost(startDestination = startDestination)
                 }
             }
+        }
+
+        handleAuthIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleAuthIntent(intent)
+    }
+
+    private fun handleAuthIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != AuthScheme.SCHEME || data.host != AuthScheme.HOST) return
+        if (data.path == AuthScheme.DISCOGS_PATH) {
+            val requestToken = data.getQueryParameter("oauth_token")
+            val verifier = data.getQueryParameter("oauth_verifier")
+            lifecycleScope.launch { locator.authCoordinator.completeDiscogs(requestToken, verifier) }
+            setIntent(Intent())
         }
     }
 }
