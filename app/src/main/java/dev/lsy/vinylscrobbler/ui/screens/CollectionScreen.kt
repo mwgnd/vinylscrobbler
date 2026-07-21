@@ -236,7 +236,7 @@ private fun RecordGrid(records: List<Record>, onOpenRecord: (Long) -> Unit) {
 
 @Composable
 private fun RecordTile(record: Record, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = androidx.compose.ui.graphics.Color.Transparent, shape = ShapeSm) {
+    Surface(onClick = onClick, color = androidx.compose.ui.graphics.Color.Transparent) {
         Column {
             CoverArt(
                 coverUrl = record.coverUrl,
@@ -248,13 +248,14 @@ private fun RecordTile(record: Record, onClick: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(
                 text = record.title,
-                style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, lineHeight = 15.sp, letterSpacing = (-0.01).em, color = VsFg),
+                style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp, letterSpacing = (-0.01).em, color = VsFg),
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = record.artist,
-                style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 13.sp, color = VsMuted),
+                style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 14.sp, color = VsMuted),
             )
+            Spacer(Modifier.height(2.dp))
         }
     }
 }
