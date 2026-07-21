@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.BuildConfig
+import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
 import dev.lsy.vinylscrobbler.ui.components.ButtonVariant
@@ -54,6 +55,7 @@ import dev.lsy.vinylscrobbler.ui.theme.ShapePill
 import dev.lsy.vinylscrobbler.ui.theme.ShapeSm
 import dev.lsy.vinylscrobbler.ui.theme.Space
 import dev.lsy.vinylscrobbler.ui.theme.VsAccent
+import dev.lsy.vinylscrobbler.ui.theme.VsAccentOn
 import dev.lsy.vinylscrobbler.ui.theme.VsBg
 import dev.lsy.vinylscrobbler.ui.theme.VsBorder
 import dev.lsy.vinylscrobbler.ui.theme.VsBorderSoft
@@ -102,6 +104,11 @@ fun SettingsScreen(
             SettingsCard {
                 SwitchRow("Beim Öffnen alle Tracks wählen", "Trackliste startet mit voller Auswahl", state.preselectAll, viewModel::togglePreselectAll, divider = true)
                 SwitchRow("Erfolgs-Overlay zeigen", "Bestätigung nach jedem Scrobble", state.showOverlay, viewModel::toggleShowOverlay, divider = false)
+            }
+
+            Eyebrow("DARSTELLUNG", top = 22.dp)
+            SettingsCard {
+                ThemeModeRow(current = state.themeMode, onPick = viewModel::setThemeMode)
             }
 
             Eyebrow("APP", top = 22.dp)
@@ -218,6 +225,49 @@ private fun ScrobblesEntry(count: Int, onOpen: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun ThemeModeRow(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Erscheinungsbild", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+            Spacer(Modifier.height(2.dp))
+            Text("Hell, dunkel oder wie das System", style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+        }
+        Spacer(Modifier.width(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ThemeMode.entries.forEach { mode ->
+                val selected = mode == current
+                Surface(
+                    onClick = { onPick(mode) },
+                    shape = ShapePill,
+                    color = if (selected) VsAccent else Color.Transparent,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) VsAccent else VsBorder),
+                    modifier = Modifier.height(34.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    ) {
+                        Text(
+                            text = themeModeLabel(mode),
+                            style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (selected) VsAccentOn else VsFg2),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun themeModeLabel(mode: ThemeMode): String = when (mode) {
+    ThemeMode.SYSTEM -> "System"
+    ThemeMode.LIGHT -> "Hell"
+    ThemeMode.DARK -> "Dunkel"
 }
 
 @Composable

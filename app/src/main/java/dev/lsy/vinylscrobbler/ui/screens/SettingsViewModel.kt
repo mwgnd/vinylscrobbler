@@ -2,6 +2,7 @@ package dev.lsy.vinylscrobbler.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.data.repository.AccountsRepository
 import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
 import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
@@ -24,6 +25,7 @@ data class SettingsUiState(
     val lastFm: LastFmAccount? = null,
     val preselectAll: Boolean = false,
     val showOverlay: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lastSyncMillis: Long = 0L,
     val cacheBytes: Long = 0L,
     val connectingDiscogs: Boolean = false,
@@ -74,6 +76,11 @@ class SettingsViewModel(
                 _state.update { it.copy(scrobbleCount = count) }
             }
         }
+        viewModelScope.launch {
+            settings.themeMode.collect { mode ->
+                _state.update { it.copy(themeMode = mode) }
+            }
+        }
         refreshCacheSize()
     }
 
@@ -89,6 +96,10 @@ class SettingsViewModel(
 
     fun toggleShowOverlay() {
         viewModelScope.launch { settings.setShowOverlay(!_state.value.showOverlay) }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settings.setThemeMode(mode) }
     }
 
     fun connectDiscogs() {

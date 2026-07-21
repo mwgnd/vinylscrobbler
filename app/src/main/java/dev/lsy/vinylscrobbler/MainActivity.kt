@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.data.auth.AuthScheme
 import dev.lsy.vinylscrobbler.ui.nav.AppNavHost
 import dev.lsy.vinylscrobbler.ui.nav.Routes
@@ -34,7 +37,8 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            VinylTheme {
+            val mode by locator.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+            VinylTheme(mode) {
                 Surface(
                     modifier = Modifier.fillMaxSize().systemBarsPadding(),
                     color = MaterialTheme.colorScheme.background,

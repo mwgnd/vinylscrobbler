@@ -38,9 +38,3 @@ val VinylTypography = Typography(
     labelMedium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = (13 * 1.0).sp),
     labelSmall = TextStyle(fontFamily = VsMono, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = (11 * 1.2).sp, letterSpacing = 0.06.em),
 )
-
-object VsText {
-    val monoMeta = TextStyle(fontFamily = VsMono, fontSize = 11.sp, letterSpacing = 0.06.em, color = VsMuted)
-    val eyebrow = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, letterSpacing = 0.18.em, color = VsMuted)
-    val microMono = TextStyle(fontFamily = VsMono, fontSize = 10.sp, letterSpacing = 0.08.em, color = VsMuted)
-}

@@ -38,6 +38,8 @@ fun VinylDisc(modifier: Modifier = Modifier, label: String = "33⅓ RPM") {
     )
     val grooveA = Color(0xFF14171D)
     val grooveB = Color(0xFF232733)
+    val accent = VsAccent
+    val bg = VsBg
 
     Box(modifier = modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -54,8 +56,8 @@ fun VinylDisc(modifier: Modifier = Modifier, label: String = "33⅓ RPM") {
                     i++
                 }
                 drawCircle(Color(0x14FFFFFF), radius = outer, center = Offset(cx, cy), style = Stroke(width = outer * 0.012f))
-                drawCircle(VsAccent, radius = outer * 0.34f, center = Offset(cx, cy))
-                drawCircle(VsBg, radius = outer * 0.34f * 0.14f, center = Offset(cx, cy))
+                drawCircle(accent, radius = outer * 0.34f, center = Offset(cx, cy))
+                drawCircle(bg, radius = outer * 0.34f * 0.14f, center = Offset(cx, cy))
             }
         }
         Text(

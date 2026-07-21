@@ -2,6 +2,7 @@ package dev.lsy.vinylscrobbler.data.repository
 
 import android.content.Context
 import coil.Coil
+import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,6 +15,7 @@ class SettingsRepository(
 
     val preselectAll = settings.preselectAll
     val showOverlay = settings.showOverlay
+    val themeMode = settings.themeMode
     val lastSyncMillis = settings.lastSyncMillis
     val discogsAccount = settings.discogsAccount
     val lastFmAccount = settings.lastFmAccount
@@ -21,6 +23,8 @@ class SettingsRepository(
     suspend fun setPreselectAll(value: Boolean) = settings.setPreselectAll(value)
 
     suspend fun setShowOverlay(value: Boolean) = settings.setShowOverlay(value)
+
+    suspend fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
 
     suspend fun cacheSizeBytes(): Long = withContext(Dispatchers.IO) {
         val dirs = listOfNotNull(context.cacheDir, context.externalCacheDir, databasesDir())

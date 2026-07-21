@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +38,7 @@ class SettingsStore(context: Context) {
 
         val PREF_PRESELECT_ALL = booleanPreferencesKey("pref_preselect_all")
         val PREF_SHOW_OVERLAY = booleanPreferencesKey("pref_show_overlay")
+        val PREF_THEME_MODE = stringPreferencesKey("pref_theme_mode")
         val LAST_SYNC_MILLIS = longPreferencesKey("last_sync_millis")
     }
 
@@ -168,6 +170,10 @@ class SettingsStore(context: Context) {
     suspend fun setPreselectAll(value: Boolean) = store.edit { it[Keys.PREF_PRESELECT_ALL] = value }
 
     suspend fun setShowOverlay(value: Boolean) = store.edit { it[Keys.PREF_SHOW_OVERLAY] = value }
+
+    val themeMode: Flow<ThemeMode> = store.data.map { ThemeMode.fromString(it[Keys.PREF_THEME_MODE]) }
+
+    suspend fun setThemeMode(mode: ThemeMode) = store.edit { it[Keys.PREF_THEME_MODE] = mode.name }
 
     suspend fun setLastSync(millis: Long) = store.edit { it[Keys.LAST_SYNC_MILLIS] = millis }
 

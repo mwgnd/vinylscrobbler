@@ -41,13 +41,15 @@ fun VsWordmark(modifier: Modifier = Modifier, nameSize: Dp = 17.dp, dotSize: Dp 
 
 @Composable
 private fun WordmarkDot(modifier: Modifier = Modifier) {
+    val accent = VsAccent
+    val bg = VsBg
     Canvas(modifier = modifier) {
         val r = size.minDimension / 2f
         val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
         drawCircle(Color(0xFF171A20), radius = r, center = c)
         drawCircle(Color(0xFF242833), radius = r * 0.7f, center = c)
         drawCircle(Color(0xFF171A20), radius = r * 0.45f, center = c)
-        drawCircle(VsAccent, radius = r * 0.26f, center = c)
-        drawCircle(VsBg, radius = r * 0.08f, center = c)
+        drawCircle(accent, radius = r * 0.26f, center = c)
+        drawCircle(bg, radius = r * 0.08f, center = c)
     }
 }
