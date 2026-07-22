@@ -11,5 +11,5 @@ object Config {
     val hasDiscogsKeys: Boolean = discogsConsumerKey.isNotBlank() && discogsConsumerSecret.isNotBlank()
     val hasLastFmKeys: Boolean = lastFmApiKey.isNotBlank() && lastFmApiSecret.isNotBlank()
 
-    const val KOFI_URL = "https://ko-fi.com/vinyl_scrobbler"
+    const val KOFI_URL = "https://ko-fi.com/vinyl_scrobbler/tip"
 }

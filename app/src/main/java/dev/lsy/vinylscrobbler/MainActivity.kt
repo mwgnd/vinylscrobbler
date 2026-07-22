@@ -55,7 +55,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        locator.billing.start()
+        // Nothing is purchasable in-app while the paywall is off, so skip the Play Billing
+        // connection entirely rather than binding the service on every launch.
+        if (Entitlement.PAYWALL_ACTIVE) locator.billing.start()
 
         setContent {
             // Resolved off the main thread — DataStore does disk I/O on first read. Until it
@@ -89,7 +91,7 @@ class MainActivity : ComponentActivity() {
             val uriHandler = LocalUriHandler.current
 
             LaunchedEffect(Unit) {
-                locator.billing.error.collect { billingError = it }
+                if (Entitlement.PAYWALL_ACTIVE) locator.billing.error.collect { billingError = it }
             }
             LaunchedEffect(lang) {
                 CurrentLang.value = lang
@@ -99,9 +101,11 @@ class MainActivity : ComponentActivity() {
             // otherwise never lock.
             var now by remember { mutableStateOf(System.currentTimeMillis()) }
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = System.currentTimeMillis() }
-            val forceLocked = BuildConfig.PREVIEW_PAYWALL
-            val unlocked = !forceLocked &&
-                (!Entitlement.PAYWALL_ENABLED || BuildConfig.DEBUG || ownedSku.isNotBlank() || Entitlement.trialActive(trialStart, now))
+            val unlocked = when {
+                BuildConfig.PREVIEW_PAYWALL -> false                 // dev preview: always show it
+                !Entitlement.PAYWALL_ENABLED -> true                 // shipping free
+                else -> BuildConfig.DEBUG || ownedSku.isNotBlank() || Entitlement.trialActive(trialStart, now)
+            }
 
             VinylTheme(mode) {
                 CompositionLocalProvider(LocalLang provides lang) {

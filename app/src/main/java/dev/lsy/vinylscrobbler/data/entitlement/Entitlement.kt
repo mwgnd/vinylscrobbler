@@ -1,5 +1,6 @@
 package dev.lsy.vinylscrobbler.data.entitlement
 
+import dev.lsy.vinylscrobbler.BuildConfig
 import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -10,7 +11,7 @@ class Entitlement(private val settings: SettingsStore) {
     val ownedSku: Flow<String> = settings.ownedSku
 
     suspend fun ensureTrialStarted() {
-        if (!PAYWALL_ENABLED) return
+        if (!PAYWALL_ACTIVE) return
         if (settings.trialStartMillis.first() <= 0L) {
             settings.setTrialStart(System.currentTimeMillis())
         }
@@ -31,6 +32,13 @@ class Entitlement(private val settings: SettingsStore) {
          * `PREVIEW_PAYWALL` in local.properties still forces the paywall for development.
          */
         const val PAYWALL_ENABLED = false
+
+        /**
+         * True when any paywall machinery should run at all — real monetization, or the
+         * development preview. Everything paywall-related hangs off this: the Play Billing
+         * connection, the trial clock and the paywall screen itself.
+         */
+        val PAYWALL_ACTIVE: Boolean get() = PAYWALL_ENABLED || BuildConfig.PREVIEW_PAYWALL
 
         const val TRIAL_DAYS = 30
         private val TRIAL_MILLIS = TRIAL_DAYS * 24L * 60L * 60L * 1000L
