@@ -19,6 +19,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dev.lsy.vinylscrobbler.BuildConfig
@@ -33,9 +35,16 @@ import dev.lsy.vinylscrobbler.ui.nav.AppNavHost
 import dev.lsy.vinylscrobbler.ui.nav.Routes
 import dev.lsy.vinylscrobbler.ui.screens.PaywallScreen
 import dev.lsy.vinylscrobbler.ui.theme.VinylTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+
+private data class Startup(
+    val startDestination: String,
+    val trialStart: Long,
+    val ownedSku: String,
+)
 
 class MainActivity : ComponentActivity() {
 
@@ -45,22 +54,34 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val (startDestination, trialStartInitial, ownedSkuInitial) = runBlocking {
-            locator.entitlement.ensureTrialStarted()
-            val discogs = locator.settingsRepository.discogsAccount.first()
-            val lastFm = locator.settingsRepository.lastFmAccount.first()
-            val destination = if (discogs != null && lastFm != null) Routes.COLLECTION else Routes.CONNECT
-            Triple(destination, locator.settings.trialStartMillis.first(), locator.settings.ownedSku.first())
-        }
-
         locator.billing.start()
 
         setContent {
+            // Resolved off the main thread — DataStore does disk I/O on first read. Until it
+            // lands we hold the background surface rather than blocking the first frame.
+            var startup by remember { mutableStateOf<Startup?>(null) }
+            LaunchedEffect(Unit) {
+                startup = withContext(Dispatchers.IO) {
+                    locator.entitlement.ensureTrialStarted()
+                    val discogs = locator.settingsRepository.discogsAccount.first()
+                    val lastFm = locator.settingsRepository.lastFmAccount.first()
+                    Startup(
+                        startDestination = if (discogs != null && lastFm != null) Routes.COLLECTION else Routes.CONNECT,
+                        trialStart = locator.settings.trialStartMillis.first(),
+                        ownedSku = locator.settings.ownedSku.first(),
+                    )
+                }
+            }
+
             val mode by locator.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val lang by locator.settingsRepository.language.collectAsStateWithLifecycle(initialValue = Lang.DE)
             val langPref by locator.settingsRepository.languagePref.collectAsStateWithLifecycle(initialValue = LanguagePref.SYSTEM)
-            val trialStart by locator.entitlement.trialStartMillis.collectAsStateWithLifecycle(initialValue = trialStartInitial)
-            val ownedSku by locator.entitlement.ownedSku.collectAsStateWithLifecycle(initialValue = ownedSkuInitial)
+            val trialStartLive by locator.entitlement.trialStartMillis.collectAsStateWithLifecycle(initialValue = 0L)
+            val ownedSkuLive by locator.entitlement.ownedSku.collectAsStateWithLifecycle(initialValue = "")
+            // Fall back to the startup snapshot until the live flows have emitted, so an entitled
+            // user never sees the paywall flash on a cold start.
+            val trialStart = if (trialStartLive > 0L) trialStartLive else startup?.trialStart ?: 0L
+            val ownedSku = ownedSkuLive.ifBlank { startup?.ownedSku.orEmpty() }
             val billingReady by locator.billing.ready.collectAsStateWithLifecycle(initialValue = false)
             var billingError by remember { mutableStateOf<String?>(null) }
             val scope = rememberCoroutineScope()
@@ -73,7 +94,10 @@ class MainActivity : ComponentActivity() {
                 CurrentLang.value = lang
             }
 
-            val now = remember { System.currentTimeMillis() }
+            // Re-read on resume: a process that stays alive across the trial boundary would
+            // otherwise never lock.
+            var now by remember { mutableStateOf(System.currentTimeMillis()) }
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = System.currentTimeMillis() }
             val forceLocked = BuildConfig.PREVIEW_PAYWALL
             val unlocked = !forceLocked && (BuildConfig.DEBUG || ownedSku.isNotBlank() || Entitlement.trialActive(trialStart, now))
 
@@ -84,8 +108,11 @@ class MainActivity : ComponentActivity() {
                         color = MaterialTheme.colorScheme.background,
                     ) {
                         Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-                            if (unlocked) {
-                                AppNavHost(startDestination = startDestination)
+                            val resolved = startup
+                            if (resolved == null) {
+                                // Still reading prefs — the themed background is already correct.
+                            } else if (unlocked) {
+                                AppNavHost(startDestination = resolved.startDestination)
                             } else {
                                 PaywallScreen(
                                     trialActive = Entitlement.trialActive(trialStart, now),

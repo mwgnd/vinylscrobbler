@@ -57,12 +57,14 @@ class ConnectViewModel(
 
     private var lastFmAttempts = 0
 
+    // The resolved language is part of the combine (not read out of band from `lang`), so the
+    // connected labels can never render one emission behind a language switch.
     val state: StateFlow<ConnectUiState> = combine(
-        combine(accounts.discogsAccount, discogsTransient) { account, transient ->
-            if (account != null) connectedDiscogs(account) else transient
+        combine(accounts.discogsAccount, discogsTransient, settings.language) { account, transient, lang ->
+            if (account != null) connectedDiscogs(account, lang) else transient
         },
-        combine(accounts.lastFmAccount, lastFmTransient) { account, transient ->
-            if (account != null) connectedLastFm(account) else transient
+        combine(accounts.lastFmAccount, lastFmTransient, settings.language) { account, transient, lang ->
+            if (account != null) connectedLastFm(account, lang) else transient
         },
         syncing,
         settings.languagePref,
@@ -168,15 +170,15 @@ class ConnectViewModel(
         }
     }
 
-    private fun connectedDiscogs(account: DiscogsAccount) =
+    private fun connectedDiscogs(account: DiscogsAccount, lang: Lang) =
         AccountUiState.Connected(
-            title = pick(lang.value, "Verbunden als @${account.username}", "Connected as @${account.username}"),
-            meta = pick(lang.value, "${account.recordCount} PLATTEN · SAMMLUNG SYNCHRONISIERT", "${account.recordCount} RECORDS · COLLECTION SYNCED"),
+            title = pick(lang, "Verbunden als @${account.username}", "Connected as @${account.username}"),
+            meta = pick(lang, "${account.recordCount} PLATTEN · SAMMLUNG SYNCHRONISIERT", "${account.recordCount} RECORDS · COLLECTION SYNCED"),
         )
 
-    private fun connectedLastFm(account: LastFmAccount) =
+    private fun connectedLastFm(account: LastFmAccount, lang: Lang) =
         AccountUiState.Connected(
-            title = pick(lang.value, "Scrobbling aktiv — @${account.username}", "Scrobbling active — @${account.username}"),
-            meta = pick(lang.value, "SESSION-KEY HINTERLEGT · 0 SCROBBLES HEUTE", "SESSION KEY STORED · 0 SCROBBLES TODAY"),
+            title = pick(lang, "Scrobbling aktiv — @${account.username}", "Scrobbling active — @${account.username}"),
+            meta = pick(lang, "SESSION-KEY HINTERLEGT · 0 SCROBBLES HEUTE", "SESSION KEY STORED · 0 SCROBBLES TODAY"),
         )
 }

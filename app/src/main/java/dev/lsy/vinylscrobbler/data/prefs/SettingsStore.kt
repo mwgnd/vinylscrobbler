@@ -17,6 +17,7 @@ import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 private val Context.dataStore by preferencesDataStore(name = "vinylscrobbler")
 
@@ -74,11 +75,20 @@ class SettingsStore(context: Context) {
 
     val lastSyncMillis: Flow<Long> = store.data.map { it[Keys.LAST_SYNC_MILLIS] ?: 0L }
 
+    /**
+     * Last value seen on [discogsToken]. The OAuth interceptor signs requests from an OkHttp
+     * thread and cannot suspend, so it reads this instead of doing a DataStore read per request.
+     * Kept warm by a collector in the service locator.
+     */
+    @Volatile
+    var cachedDiscogsToken: Pair<String, String>? = null
+        private set
+
     val discogsToken: Flow<Pair<String, String>?> = store.data.map { p ->
         val token = p[Keys.DISCOGS_TOKEN]
         val secret = p[Keys.DISCOGS_TOKEN_SECRET]
         if (!token.isNullOrEmpty() && !secret.isNullOrEmpty()) token to secret else null
-    }
+    }.onEach { cachedDiscogsToken = it }
 
     suspend fun setDiscogsConnected(account: DiscogsAccount, token: String? = null, tokenSecret: String? = null) {
         store.edit { p ->

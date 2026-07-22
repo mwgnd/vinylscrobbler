@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and below. The DataStore file holds the Discogs OAuth access token/secret
+     and the Last.fm session key — those must never leave the device. -->
+<full-backup-content>
+    <exclude domain="file" path="datastore/" />
+</full-backup-content>

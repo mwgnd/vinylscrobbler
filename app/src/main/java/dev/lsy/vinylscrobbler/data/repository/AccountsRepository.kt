@@ -5,6 +5,8 @@ import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsApi
 import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmClient
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
+import dev.lsy.vinylscrobbler.i18n.CurrentLang
+import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.delay
 
 class AccountsRepository(
@@ -39,7 +41,13 @@ class AccountsRepository(
                 settings.setLastFmConnected(it, sessionKey = "demo-session-key")
             }
         } else {
-            error("Last.fm-Web-Auth ist noch nicht verdrahtet (API-Key + mob.auth.getSession).")
+            error(
+                pick(
+                    CurrentLang.value,
+                    "Last.fm-Web-Auth ist noch nicht verdrahtet (API-Key + mob.auth.getSession).",
+                    "Last.fm web auth is not wired up yet (API key + mob.auth.getSession).",
+                ),
+            )
         }
     }
 

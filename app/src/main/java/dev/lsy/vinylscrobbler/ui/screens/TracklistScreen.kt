@@ -68,6 +68,7 @@ import dev.lsy.vinylscrobbler.ui.theme.VsFg2
 import dev.lsy.vinylscrobbler.ui.theme.VsMono
 import dev.lsy.vinylscrobbler.ui.theme.VsMuted
 import dev.lsy.vinylscrobbler.ui.theme.VsSurface
+import dev.lsy.vinylscrobbler.ui.theme.VsDanger
 import dev.lsy.vinylscrobbler.ui.theme.VsSuccess
 import dev.lsy.vinylscrobbler.ui.theme.vsTween
 import dev.lsy.vinylscrobbler.ui.vsViewModel
@@ -282,12 +283,19 @@ private fun ScrobbleBar(state: TracklistUiState, onScrobble: () -> Unit) {
                 Spacer(Modifier.height(3.dp))
                 val subText: String
                 val subColor: Color
+                val error = state.error
                 when {
+                    error != null -> { subText = error.uppercase(); subColor = VsDanger }
                     state.lastScrobbled -> { subText = tr("● ZULETZT GESCROBBELT · GERADE EBEN", "● JUST SCROBBLED · JUST NOW"); subColor = VsSuccess }
                     state.selectedCount > 0 -> { subText = tr("SCROBBLE BEREIT", "READY TO SCROBBLE"); subColor = VsMuted }
                     else -> { subText = tr("TRACKS ANTIPPEN ZUM AUSWÄHLEN", "TAP TRACKS TO SELECT"); subColor = VsMuted }
                 }
-                Text(subText, style = TextStyle(fontFamily = VsMono, fontSize = 10.sp, letterSpacing = 0.08.em, color = subColor))
+                Text(
+                    subText,
+                    style = TextStyle(fontFamily = VsMono, fontSize = 10.sp, letterSpacing = 0.08.em, color = subColor),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Spacer(Modifier.width(14.dp))
             ScrobbleButton(count = state.selectedCount, busy = state.busy, onClick = onScrobble)

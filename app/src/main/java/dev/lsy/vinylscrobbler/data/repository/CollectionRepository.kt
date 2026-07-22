@@ -13,10 +13,11 @@ import dev.lsy.vinylscrobbler.domain.model.Record
 import dev.lsy.vinylscrobbler.data.log.ActivityLog
 import dev.lsy.vinylscrobbler.i18n.CurrentLang
 import dev.lsy.vinylscrobbler.i18n.pick
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.flow.map
+import retrofit2.HttpException
 
 class CollectionRepository(
     private val dao: CollectionDao,
@@ -24,11 +25,12 @@ class CollectionRepository(
     private val settings: SettingsStore,
 ) {
 
+    /**
+     * Record-level only — the collection list never renders tracks, and joining in the whole
+     * tracks table would reload every row on each change. Tracklists come from [getRecord].
+     */
     fun observeCollection(): Flow<List<Record>> =
-        combine(dao.observeRecords(), dao.observeTracks()) { records, tracks ->
-            val byRecord = tracks.groupBy { it.recordId }
-            records.map { it.toDomain(byRecord[it.id].orEmpty()) }
-        }
+        dao.observeRecords().map { records -> records.map { it.toDomain(emptyList()) } }
 
     suspend fun recordCount(): Int = dao.count()
 
@@ -65,17 +67,41 @@ class CollectionRepository(
 
     private suspend fun fetchFromDiscogs(): List<Record> {
         val api = discogs ?: return DemoData.records()
-        val username = withTimeout(15000) { settings.discogsAccount.first() }?.username
-            ?: api.identity().username
+        val username = settings.discogsAccount.first()?.username ?: api.identity().username
         val items = mutableListOf<DiscogsCollectionItem>()
         var page = 1
         var pages = 1
         do {
-            val response = api.collection(username = username, perPage = 50, page = page)
+            val response = withRateLimitRetry {
+                api.collection(username = username, perPage = PER_PAGE, page = page)
+            }
             items += response.releases
             pages = response.pagination?.pages ?: 1
             page += 1
         } while (page <= pages)
         return items.map { it.toRecord() }
+    }
+
+    /**
+     * Discogs allows 60 authenticated requests per minute and answers 429 beyond that. A large
+     * collection is many pages back to back, so back off and retry rather than failing the sync.
+     */
+    private suspend fun <T> withRateLimitRetry(block: suspend () -> T): T {
+        var attempt = 0
+        while (true) {
+            try {
+                return block()
+            } catch (e: HttpException) {
+                if (e.code() != 429 || attempt >= MAX_RATE_LIMIT_RETRIES) throw e
+                delay(RATE_LIMIT_BACKOFF_MILLIS * (attempt + 1))
+                attempt += 1
+            }
+        }
+    }
+
+    private companion object {
+        const val PER_PAGE = 100
+        const val MAX_RATE_LIMIT_RETRIES = 4
+        const val RATE_LIMIT_BACKOFF_MILLIS = 2000L
     }
 }

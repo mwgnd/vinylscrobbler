@@ -15,6 +15,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 
 data class LogEntry(
     val id: Long,
@@ -34,7 +35,7 @@ object ActivityLog {
     private val _entries = MutableStateFlow<List<LogEntry>>(emptyList())
     val entries: StateFlow<List<LogEntry>> = _entries.asStateFlow()
 
-    private var sequence = 0L
+    private val sequence = AtomicLong(0L)
     private var file: File? = null
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val ioMutex = Mutex()
@@ -53,28 +54,43 @@ object ActivityLog {
         ioScope.launch { ioMutex.withLock { writeAll(emptyList()) } }
     }
 
+    /** Lines currently on disk; only touched under [ioMutex]. */
+    private var linesOnDisk = 0
+
     fun snapshotText(): String =
         _entries.value.joinToString("\n") { entry ->
             "${timestamp(entry.timeMillis)} [${entry.level.name}] ${entry.tag}: ${entry.message}"
         }
 
     private fun add(level: LogEntry.Level, tag: String, message: String) {
-        _entries.update { list ->
-            val entry = LogEntry(sequence++, System.currentTimeMillis(), level, tag, sanitize(message))
-            (list + entry).takeLast(MAX_ENTRIES)
-        }
-        ioScope.launch { ioMutex.withLock { writeAll(_entries.value) } }
+        // Built outside update(): that lambda re-runs on CAS contention, so allocating the id
+        // inside it would hand out duplicate ids (they are used as list keys).
+        val entry = LogEntry(sequence.getAndIncrement(), System.currentTimeMillis(), level, tag, sanitize(message))
+        _entries.update { list -> (list + entry).takeLast(MAX_ENTRIES) }
+        ioScope.launch { ioMutex.withLock { append(entry) } }
     }
 
     private fun loadTail(): List<LogEntry> {
         val source = file ?: return emptyList()
         return runCatching {
             if (!source.exists()) return@runCatching emptyList()
-            source.readLines()
+            val lines = source.readLines()
+            linesOnDisk = lines.size
+            lines
                 .mapNotNull { line -> parse(line) }
                 .takeLast(MAX_ENTRIES)
-                .map { entry -> entry.copy(id = sequence++) }
+                .map { entry -> entry.copy(id = sequence.getAndIncrement()) }
         }.getOrDefault(emptyList())
+    }
+
+    /** Appends a single line; compacts to the in-memory window once the file grows too far. */
+    private fun append(entry: LogEntry) {
+        val target = file ?: return
+        runCatching {
+            target.appendText(serialize(entry) + "\n")
+            linesOnDisk += 1
+            if (linesOnDisk > MAX_ENTRIES * 2) writeAll(_entries.value)
+        }
     }
 
     private fun writeAll(list: List<LogEntry>) {
@@ -82,12 +98,16 @@ object ActivityLog {
         runCatching {
             target.bufferedWriter().use { writer ->
                 for (entry in list) {
-                    writer.write("${entry.timeMillis}\t${entry.level.name}\t${entry.tag}\t${entry.message}")
+                    writer.write(serialize(entry))
                     writer.newLine()
                 }
             }
+            linesOnDisk = list.size
         }
     }
+
+    private fun serialize(entry: LogEntry): String =
+        "${entry.timeMillis}\t${entry.level.name}\t${entry.tag}\t${entry.message}"
 
     private fun parse(line: String): LogEntry? {
         if (line.isBlank()) return null

@@ -6,6 +6,7 @@ import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
 import dev.lsy.vinylscrobbler.domain.model.Record
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -15,9 +16,12 @@ data class CollectionUiState(
     val query: String = "",
     val refreshing: Boolean = false,
 ) {
-    val filtered: List<Record> =
+    // Lazy: this is a data class, so an eager val would re-filter the whole collection on every
+    // copy() — including ones that only flip `refreshing`.
+    val filtered: List<Record> by lazy {
         if (query.isBlank()) records
-        else records.filter { (it.title + " " + it.artist).contains(query, ignoreCase = true) }
+        else records.filter { it.title.contains(query, ignoreCase = true) || it.artist.contains(query, ignoreCase = true) }
+    }
 
     val totalCount: Int get() = records.size
 }
@@ -25,7 +29,7 @@ data class CollectionUiState(
 class CollectionViewModel(private val repository: CollectionRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(CollectionUiState())
-    val state: StateFlow<CollectionUiState> = _state
+    val state: StateFlow<CollectionUiState> = _state.asStateFlow()
 
     init {
         viewModelScope.launch {

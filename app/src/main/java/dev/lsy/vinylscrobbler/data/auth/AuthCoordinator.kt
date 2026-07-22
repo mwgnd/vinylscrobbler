@@ -138,6 +138,14 @@ class AuthCoordinator(
             return
         }
         val (rtToken, rtSecret) = stored
+        // The callback must echo the request token we started with — otherwise the deep link came
+        // from somewhere other than the browser session we opened. The pending token is
+        // deliberately kept: a foreign callback must not be able to cancel a legitimate in-flight
+        // authorization, which can still complete afterwards.
+        if (rtFromCallback != null && rtFromCallback != rtToken) {
+            _discogsError.emit(pick(lang, "Ungültige Discogs-Rückmeldung — ignoriert.", "Invalid Discogs callback — ignored."))
+            return
+        }
         try {
             val (accessToken, accessSecret) = withContext(Dispatchers.IO) {
                 oauth.accessToken(rtToken, rtSecret, verifier)

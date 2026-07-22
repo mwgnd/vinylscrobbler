@@ -2,6 +2,7 @@ package dev.lsy.vinylscrobbler.di
 
 import android.content.Context
 import androidx.room.Room
+import dev.lsy.vinylscrobbler.BuildConfig
 import dev.lsy.vinylscrobbler.billing.BillingRepository
 import dev.lsy.vinylscrobbler.data.Config
 import dev.lsy.vinylscrobbler.data.auth.AuthCoordinator
@@ -19,7 +20,11 @@ import dev.lsy.vinylscrobbler.data.repository.AccountsRepository
 import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
 import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
 import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -34,7 +39,15 @@ class ServiceLocator(context: Context) {
         ActivityLog.initialize(appContext)
     }
 
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     val settings = SettingsStore(appContext)
+
+    init {
+        // Keeps SettingsStore.cachedDiscogsToken warm so the OAuth interceptor never has to
+        // block an OkHttp thread on a DataStore read.
+        appScope.launch { settings.discogsToken.collect { } }
+    }
 
     private val database: VinylDatabase =
         Room.databaseBuilder(appContext, VinylDatabase::class.java, "vinyl.db")
@@ -42,7 +55,12 @@ class ServiceLocator(context: Context) {
             .build()
 
     private val baseHttp: OkHttpClient = OkHttpClient.Builder()
-        .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+        .apply {
+            // Request URLs carry OAuth params — never log them on user devices.
+            if (BuildConfig.DEBUG) {
+                addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+            }
+        }
         .build()
 
     private val discogsOAuth: DiscogsOAuthClient? =
@@ -68,7 +86,9 @@ class ServiceLocator(context: Context) {
         val oauth = OAuth1Interceptor(
             consumerKey = Config.discogsConsumerKey,
             consumerSecret = Config.discogsConsumerSecret,
-            tokenProvider = { runBlocking { settings.discogsToken.first() } },
+            // Falls back to a blocking read only on the very first request of a cold start,
+            // before the cache collector above has emitted.
+            tokenProvider = { settings.cachedDiscogsToken ?: runBlocking { settings.discogsToken.first() } },
         )
         val client = baseHttp.newBuilder().addInterceptor(oauth).build()
         return Retrofit.Builder()

@@ -20,7 +20,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
 @Database(
     entities = [RecordEntity::class, TrackEntity::class, ScrobbleEntity::class],
     version = 2,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class VinylDatabase : RoomDatabase() {
     abstract fun collectionDao(): CollectionDao

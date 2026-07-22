@@ -7,8 +7,11 @@ import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
 import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
 import dev.lsy.vinylscrobbler.domain.model.Record
 import dev.lsy.vinylscrobbler.domain.model.Side
+import dev.lsy.vinylscrobbler.i18n.Lang
+import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -21,6 +24,7 @@ data class TracklistUiState(
     val showOverlay: Boolean = false,
     val overlayCount: Int = 0,
     val lastScrobbled: Boolean = false,
+    val error: String? = null,
 ) {
     val totalTracks: Int get() = record?.trackCount ?: 0
     val selectedCount: Int get() = selected.size
@@ -35,13 +39,17 @@ class TracklistViewModel(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TracklistUiState())
-    val state: StateFlow<TracklistUiState> = _state
+    val state: StateFlow<TracklistUiState> = _state.asStateFlow()
 
     private var overlayEnabled: Boolean = true
+    private var lang: Lang = Lang.DE
 
     init {
         viewModelScope.launch {
             settings.showOverlay.collect { overlayEnabled = it }
+        }
+        viewModelScope.launch {
+            settings.language.collect { lang = it }
         }
         viewModelScope.launch {
             val record = collection.getRecord(recordId) ?: return@launch
@@ -59,7 +67,7 @@ class TracklistViewModel(
         _state.update { s ->
             val next = s.selected.toMutableSet()
             if (!next.add(position)) next.remove(position)
-            s.copy(selected = next, lastScrobbled = false)
+            s.copy(selected = next, lastScrobbled = false, error = null)
         }
     }
 
@@ -68,7 +76,7 @@ class TracklistViewModel(
             val next = s.selected.toMutableSet()
             val positions = side.tracks.map { it.position }
             if (positions.all { it in next }) positions.forEach { next.remove(it) } else positions.forEach { next.add(it) }
-            s.copy(selected = next, lastScrobbled = false)
+            s.copy(selected = next, lastScrobbled = false, error = null)
         }
     }
 
@@ -77,7 +85,7 @@ class TracklistViewModel(
             val record = s.record ?: return@update s
             val all = record.allTracks.map { it.position }
             val next = if (s.selected.size == all.size) emptySet() else all.toSet()
-            s.copy(selected = next, lastScrobbled = false)
+            s.copy(selected = next, lastScrobbled = false, error = null)
         }
     }
 
@@ -86,12 +94,22 @@ class TracklistViewModel(
         val record = current.record ?: return
         if (current.busy || current.selected.isEmpty()) return
         val tracks = record.allTracks.filter { it.position in current.selected }
-        _state.update { it.copy(busy = true) }
+        _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
-            scrobbler.scrobble(record.artist, tracks)
-            val count = tracks.size
+            val result = scrobbler.scrobble(record.artist, tracks)
+            val accepted = result.getOrNull()
+            if (accepted == null || accepted <= 0) {
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        error = result.exceptionOrNull()?.message
+                            ?: pick(lang, "Last.fm hat den Scrobble abgelehnt.", "Last.fm rejected the scrobble."),
+                    )
+                }
+                return@launch
+            }
             if (overlayEnabled) {
-                _state.update { it.copy(busy = false, showOverlay = true, overlayCount = count) }
+                _state.update { it.copy(busy = false, showOverlay = true, overlayCount = accepted) }
                 delay(2000)
                 _state.update { it.copy(showOverlay = false, selected = emptySet(), lastScrobbled = true) }
             } else {

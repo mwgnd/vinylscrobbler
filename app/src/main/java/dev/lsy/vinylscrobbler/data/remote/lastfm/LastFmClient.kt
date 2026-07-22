@@ -46,22 +46,37 @@ class LastFmClient(
         )
     }
 
+    /**
+     * Scrobbles [tracks] as one listening session ending now.
+     *
+     * We do not know real track durations (the Discogs collection payload carries none), so each
+     * track is assumed to be [ASSUMED_TRACK_SECONDS] long and the session is backdated
+     * accordingly. Returns the number of scrobbles Last.fm accepted across all batches.
+     */
     suspend fun scrobble(artist: String, tracks: List<String>, sessionKey: String): Int {
+        if (tracks.isEmpty()) return 0
         val now = System.currentTimeMillis() / 1000L
-        val params = LinkedHashMap<String, String>()
-        params["method"] = "track.scrobble"
-        tracks.forEachIndexed { index, title ->
-            params["artist[$index]"] = artist
-            params["track[$index]"] = title
-            params["timestamp[$index]"] = (now - (tracks.size - index).toLong() * 240L).toString()
-        }
-        params["sk"] = sessionKey
+        var accepted = 0
+        // track.scrobble accepts at most MAX_BATCH items per call.
+        tracks.chunked(MAX_BATCH).forEachIndexed { chunkIndex, chunk ->
+            val offset = chunkIndex * MAX_BATCH
+            val params = LinkedHashMap<String, String>()
+            params["method"] = "track.scrobble"
+            chunk.forEachIndexed { index, title ->
+                params["artist[$index]"] = artist
+                params["track[$index]"] = title
+                val playOrder = tracks.size - (offset + index)
+                params["timestamp[$index]"] = (now - playOrder.toLong() * ASSUMED_TRACK_SECONDS).toString()
+            }
+            params["sk"] = sessionKey
 
-        val response = api.call(signed(*params.entries.map { it.key to it.value }.toTypedArray()))
-        return response.getAsJsonObject("scrobbles")
-            ?.getAsJsonObject("@attr")
-            ?.get("accepted")
-            ?.asInt ?: 0
+            val response = api.call(signed(*params.entries.map { it.key to it.value }.toTypedArray()))
+            accepted += response.getAsJsonObject("scrobbles")
+                ?.getAsJsonObject("@attr")
+                ?.get("accepted")
+                ?.asInt ?: 0
+        }
+        return accepted
     }
 
     private fun signed(vararg pairs: Pair<String, String>): Map<String, String> {
@@ -78,5 +93,10 @@ class LastFmClient(
     private fun md5(input: String): String {
         val digest = MessageDigest.getInstance("MD5").digest(input.toByteArray(Charsets.UTF_8))
         return digest.joinToString(separator = "") { "%02x".format(it) }
+    }
+
+    private companion object {
+        const val MAX_BATCH = 50
+        const val ASSUMED_TRACK_SECONDS = 240L
     }
 }

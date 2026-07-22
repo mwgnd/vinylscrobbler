@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -52,7 +53,7 @@ class SettingsViewModel(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsUiState())
-    val state: StateFlow<SettingsUiState> = _state
+    val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     private val _wiped = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val wiped: SharedFlow<Unit> = _wiped.asSharedFlow()
