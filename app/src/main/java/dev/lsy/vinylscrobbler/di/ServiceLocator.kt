@@ -8,6 +8,7 @@ import dev.lsy.vinylscrobbler.data.auth.AuthCoordinator
 import dev.lsy.vinylscrobbler.data.db.MIGRATION_1_2
 import dev.lsy.vinylscrobbler.data.db.VinylDatabase
 import dev.lsy.vinylscrobbler.data.entitlement.Entitlement
+import dev.lsy.vinylscrobbler.data.log.ActivityLog
 import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsApi
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsOAuthClient
@@ -28,6 +29,10 @@ import retrofit2.converter.gson.GsonConverterFactory
 class ServiceLocator(context: Context) {
 
     private val appContext = context.applicationContext
+
+    init {
+        ActivityLog.initialize(appContext)
+    }
 
     val settings = SettingsStore(appContext)
 

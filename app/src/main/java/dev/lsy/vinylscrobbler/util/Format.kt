@@ -1,35 +1,45 @@
 package dev.lsy.vinylscrobbler.util
 
+import dev.lsy.vinylscrobbler.i18n.Lang
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-fun formatBytes(bytes: Long): String = when {
-    bytes < 1024L -> "$bytes B"
-    bytes < 1024L * 1024L -> "%.1f KB".format(Locale.GERMAN, bytes / 1024.0)
-    else -> "%.1f MB".format(Locale.GERMAN, bytes / (1024.0 * 1024.0))
-}
+private fun localeFor(lang: Lang): Locale = if (lang == Lang.EN) Locale.US else Locale.GERMAN
 
-fun formatNumber(value: Int): String = "%,d".format(Locale.GERMAN, value).replace(',', '.')
-
-fun formatSyncTime(millis: Long): String {
-    if (millis <= 0L) return "NOCH NIE"
-    val minutes = (System.currentTimeMillis() - millis) / 60000L
+fun formatBytes(bytes: Long, lang: Lang): String {
+    val locale = localeFor(lang)
     return when {
-        minutes < 1L -> "GERADE EBEN"
-        minutes < 60L -> "VOR $minutes MIN"
-        else -> "HEUTE · " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
+        bytes < 1024L -> "$bytes B"
+        bytes < 1024L * 1024L -> "%.1f KB".format(locale, bytes / 1024.0)
+        else -> "%.1f MB".format(locale, bytes / (1024.0 * 1024.0))
     }
 }
 
-fun formatRelativeDetailed(millis: Long): String {
+fun formatNumber(value: Int, lang: Lang): String = "%,d".format(localeFor(lang), value)
+
+fun formatSyncTime(millis: Long, lang: Lang): String {
+    if (millis <= 0L) return if (lang == Lang.EN) "NEVER" else "NOCH NIE"
+    val minutes = (System.currentTimeMillis() - millis) / 60000L
+    return when {
+        minutes < 1L -> if (lang == Lang.EN) "JUST NOW" else "GERADE EBEN"
+        minutes < 60L -> if (lang == Lang.EN) "$minutes MIN AGO" else "VOR $minutes MIN"
+        else -> (if (lang == Lang.EN) "TODAY · " else "HEUTE · ") +
+            SimpleDateFormat("HH:mm", localeFor(lang)).format(Date(millis))
+    }
+}
+
+fun formatRelativeDetailed(millis: Long, lang: Lang): String {
     val diff = System.currentTimeMillis() - millis
     val minutes = diff / 60000L
     return when {
         millis <= 0L -> ""
-        minutes < 1L -> "GERADE EBEN"
-        minutes < 60L -> "VOR $minutes MIN"
-        minutes < 24L * 60L -> "VOR ${minutes / 60L} STD"
-        else -> SimpleDateFormat("dd.MM.yy · HH:mm", Locale.getDefault()).format(Date(millis))
+        minutes < 1L -> if (lang == Lang.EN) "JUST NOW" else "GERADE EBEN"
+        minutes < 60L -> if (lang == Lang.EN) "$minutes MIN AGO" else "VOR $minutes MIN"
+        minutes < 24L * 60L -> if (lang == Lang.EN) "${minutes / 60L} HR AGO" else "VOR ${minutes / 60L} STD"
+        else -> {
+            val pattern = if (lang == Lang.EN) "MM/dd/yy · HH:mm" else "dd.MM.yy · HH:mm"
+            SimpleDateFormat(pattern, localeFor(lang)).format(Date(millis))
+        }
     }
 }

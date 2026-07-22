@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -40,7 +41,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.BuildConfig
 import dev.lsy.vinylscrobbler.ThemeMode
+import dev.lsy.vinylscrobbler.data.log.ActivityLog
 import dev.lsy.vinylscrobbler.i18n.LanguagePref
+import dev.lsy.vinylscrobbler.i18n.LocalLang
 import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.ButtonVariant
 import dev.lsy.vinylscrobbler.ui.components.LanguagePicker
@@ -77,6 +80,7 @@ import dev.lsy.vinylscrobbler.util.formatSyncTime
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenScrobbles: () -> Unit,
+    onOpenLog: () -> Unit,
     onResetToStart: () -> Unit,
     viewModel: SettingsViewModel = vsViewModel { locator, _ ->
         SettingsViewModel(locator.settingsRepository, locator.accountsRepository, locator.collectionRepository, locator.scrobbleRepository)
@@ -119,8 +123,9 @@ fun SettingsScreen(
 
             Eyebrow(tr("APP", "APP"), top = 22.dp)
             SettingsCard {
+                LogRow(onOpen = onOpenLog)
                 CacheRow(state = state, onClear = viewModel::clearCache)
-                ValueRow(tr("Letzter Sync", "Last sync"), null, formatSyncTime(state.lastSyncMillis), divider = true)
+                ValueRow(tr("Letzter Sync", "Last sync"), null, formatSyncTime(state.lastSyncMillis, LocalLang.current), divider = true)
                 ValueRow("Version", null, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", divider = false)
             }
 
@@ -349,7 +354,7 @@ private fun discogsRole(state: SettingsUiState): String = when {
 @Composable
 private fun lastFmRole(state: SettingsUiState): String = when {
     state.connectingLastFm -> tr("OAuth-Handshake läuft …", "OAuth handshake in progress …")
-    state.lastFm != null -> "@${state.lastFm.username} · ${formatNumber(state.lastFm.scrobbleCount)} Scrobbles"
+    state.lastFm != null -> "@${state.lastFm.username} · ${formatNumber(state.lastFm.scrobbleCount, LocalLang.current)} Scrobbles"
     else -> tr("Nicht verbunden", "Not connected")
 }
 
@@ -445,6 +450,35 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onToggl
 }
 
 @Composable
+private fun LogRow(onOpen: () -> Unit) {
+    val entries by ActivityLog.entries.collectAsStateWithLifecycle()
+    Surface(onClick = onOpen, color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(34.dp).background(VsSurfaceWarm, androidx.compose.foundation.shape.RoundedCornerShape(9.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Article, contentDescription = null, tint = VsFg2, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tr("Protokoll", "Activity log"), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = VsFg))
+                Spacer(Modifier.height(2.dp))
+                Text(tr("Ereignisse & Fehler zum Teilen", "Events & errors to share"), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text("${entries.size}", style = TextStyle(fontFamily = VsMono, fontSize = 12.sp, color = VsFg2))
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = VsMuted, modifier = Modifier.size(18.dp))
+        }
+    }
+    androidx.compose.material3.HorizontalDivider(color = VsBorderSoft, thickness = 1.dp)
+}
+
+@Composable
 private fun CacheRow(state: SettingsUiState, onClear: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
@@ -457,7 +491,7 @@ private fun CacheRow(state: SettingsUiState, onClear: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Text(
-            text = formatBytes(state.cacheBytes),
+            text = formatBytes(state.cacheBytes, LocalLang.current),
             style = TextStyle(fontFamily = VsMono, fontSize = 12.sp, color = VsFg2),
         )
         Spacer(Modifier.width(Space.s2))

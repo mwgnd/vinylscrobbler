@@ -6,6 +6,7 @@ object Routes {
     const val TRACKLIST = "tracklist/{recordId}"
     const val SETTINGS = "settings"
     const val SCROBBLES = "scrobbles"
+    const val LOG = "log"
 
     fun tracklist(recordId: Long): String = "tracklist/$recordId"
 }

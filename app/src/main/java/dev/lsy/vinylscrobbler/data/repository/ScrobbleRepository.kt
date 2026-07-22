@@ -6,6 +6,9 @@ import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmClient
 import dev.lsy.vinylscrobbler.domain.model.Scrobble
 import dev.lsy.vinylscrobbler.domain.model.Track
+import dev.lsy.vinylscrobbler.data.log.ActivityLog
+import dev.lsy.vinylscrobbler.i18n.CurrentLang
+import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -26,27 +29,35 @@ class ScrobbleRepository(
 
     suspend fun clearHistory() = scrobbleDao.clear()
 
-    suspend fun scrobble(artist: String, tracks: List<Track>): Result<Int> = runCatching {
-        val count = if (lastFm == null) {
-            delay(1200)
-            settings.addScrobbles(tracks.size)
-            tracks.size
-        } else {
-            val sessionKey = settings.lastFmSessionKey.first()
-                ?: error("Kein Last.fm-Session-Key hinterlegt.")
-            val accepted = lastFm.scrobble(artist, tracks.map { it.title }, sessionKey)
-            settings.addScrobbles(accepted)
-            accepted
+    suspend fun scrobble(artist: String, tracks: List<Track>): Result<Int> {
+        val result = runCatching {
+            val count = if (lastFm == null) {
+                delay(1200)
+                settings.addScrobbles(tracks.size)
+                tracks.size
+            } else {
+                val sessionKey = settings.lastFmSessionKey.first()
+                    ?: error(pick(CurrentLang.value, "Kein Last.fm-Session-Key hinterlegt.", "No Last.fm session key stored."))
+                val accepted = lastFm.scrobble(artist, tracks.map { it.title }, sessionKey)
+                settings.addScrobbles(accepted)
+                accepted
+            }
+            val now = System.currentTimeMillis()
+            val entities = tracks.mapIndexed { index, track ->
+                ScrobbleEntity(
+                    artist = artist,
+                    track = track.title,
+                    timestamp = now - index * 1000L,
+                )
+            }
+            if (entities.isNotEmpty()) scrobbleDao.insertAll(entities)
+            count
         }
-        val now = System.currentTimeMillis()
-        val entities = tracks.mapIndexed { index, track ->
-            ScrobbleEntity(
-                artist = artist,
-                track = track.title,
-                timestamp = now - index * 1000L,
-            )
+        result.onSuccess { n ->
+            ActivityLog.info("Scrobble", pick(CurrentLang.value, "$n gescrobbelt · $artist", "$n scrobbled · $artist"))
+        }.onFailure { t ->
+            ActivityLog.error("Scrobble", pick(CurrentLang.value, "Scrobble fehlgeschlagen: ${t.message}", "Scrobble failed: ${t.message}"))
         }
-        if (entities.isNotEmpty()) scrobbleDao.insertAll(entities)
-        count
+        return result
     }
 }

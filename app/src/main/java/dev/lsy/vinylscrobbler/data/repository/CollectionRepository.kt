@@ -10,6 +10,9 @@ import dev.lsy.vinylscrobbler.data.toEntities
 import dev.lsy.vinylscrobbler.data.toRecord
 import dev.lsy.vinylscrobbler.data.toTrackEntities
 import dev.lsy.vinylscrobbler.domain.model.Record
+import dev.lsy.vinylscrobbler.data.log.ActivityLog
+import dev.lsy.vinylscrobbler.i18n.CurrentLang
+import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -43,13 +46,21 @@ class CollectionRepository(
         return entity.toDomain(tracks)
     }
 
-    suspend fun refresh(): Result<Int> = runCatching {
-        val records = if (discogs != null) fetchFromDiscogs() else DemoData.records()
-        val (recordEntities, trackEntities) = records.toEntities()
-        dao.replaceAll(recordEntities, trackEntities)
-        settings.setDiscogsRecordCount(records.size)
-        settings.setLastSync(System.currentTimeMillis())
-        records.size
+    suspend fun refresh(): Result<Int> {
+        val result = runCatching {
+            val records = if (discogs != null) fetchFromDiscogs() else DemoData.records()
+            val (recordEntities, trackEntities) = records.toEntities()
+            dao.replaceAll(recordEntities, trackEntities)
+            settings.setDiscogsRecordCount(records.size)
+            settings.setLastSync(System.currentTimeMillis())
+            records.size
+        }
+        result.onSuccess { n ->
+            ActivityLog.info("Sync", pick(CurrentLang.value, "$n Platten synchronisiert", "$n records synced"))
+        }.onFailure { t ->
+            ActivityLog.error("Sync", pick(CurrentLang.value, "Sync fehlgeschlagen: ${t.message}", "Sync failed: ${t.message}"))
+        }
+        return result
     }
 
     private suspend fun fetchFromDiscogs(): List<Record> {

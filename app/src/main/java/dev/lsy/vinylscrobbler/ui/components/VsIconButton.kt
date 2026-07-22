@@ -31,6 +31,7 @@ fun VsIconButton(
     contentDescription: String?,
     bordered: Boolean = true,
     size: Dp = 44.dp,
+    enabled: Boolean = true,
     icon: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -42,10 +43,11 @@ fun VsIconButton(
     )
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.size(size).scale(scale),
         shape = CircleShape,
         color = if (bordered) VsSurface else Color.Transparent,
-        contentColor = VsFg2,
+        contentColor = if (enabled) VsFg2 else VsFg2.copy(alpha = 0.4f),
         border = if (bordered) BorderStroke(1.dp, VsBorder) else null,
         interactionSource = interactionSource,
     ) {

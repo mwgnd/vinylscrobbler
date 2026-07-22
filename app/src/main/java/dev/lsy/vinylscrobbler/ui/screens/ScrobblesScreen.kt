@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.domain.model.Scrobble
+import dev.lsy.vinylscrobbler.i18n.LocalLang
 import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.CountChip
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
@@ -116,7 +117,7 @@ private fun ScrobbleRow(scrobble: Scrobble) {
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            text = formatRelativeDetailed(scrobble.timestamp),
+            text = formatRelativeDetailed(scrobble.timestamp, LocalLang.current),
             style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, letterSpacing = 0.04.em, color = VsMuted),
         )
     }

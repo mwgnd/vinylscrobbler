@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.lsy.vinylscrobbler.ui.screens.CollectionScreen
+import dev.lsy.vinylscrobbler.ui.screens.ActivityLogScreen
 import dev.lsy.vinylscrobbler.ui.screens.ConnectScreen
 import dev.lsy.vinylscrobbler.ui.screens.ScrobblesScreen
 import dev.lsy.vinylscrobbler.ui.screens.SettingsScreen
@@ -51,6 +52,7 @@ fun AppNavHost(startDestination: String) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
                 onOpenScrobbles = { navController.navigate(Routes.SCROBBLES) },
+                onOpenLog = { navController.navigate(Routes.LOG) },
                 onResetToStart = {
                     navController.navigate(Routes.CONNECT) {
                         popUpTo(0) { inclusive = true }
@@ -61,6 +63,10 @@ fun AppNavHost(startDestination: String) {
 
         composable(Routes.SCROBBLES) {
             ScrobblesScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.LOG) {
+            ActivityLogScreen(onBack = { navController.popBackStack() })
         }
     }
 }

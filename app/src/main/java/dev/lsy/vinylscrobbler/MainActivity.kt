@@ -28,6 +28,7 @@ import dev.lsy.vinylscrobbler.data.entitlement.Entitlement
 import dev.lsy.vinylscrobbler.i18n.Lang
 import dev.lsy.vinylscrobbler.i18n.LanguagePref
 import dev.lsy.vinylscrobbler.i18n.LocalLang
+import dev.lsy.vinylscrobbler.i18n.CurrentLang
 import dev.lsy.vinylscrobbler.ui.nav.AppNavHost
 import dev.lsy.vinylscrobbler.ui.nav.Routes
 import dev.lsy.vinylscrobbler.ui.screens.PaywallScreen
@@ -67,6 +68,9 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(Unit) {
                 locator.billing.error.collect { billingError = it }
+            }
+            LaunchedEffect(lang) {
+                CurrentLang.value = lang
             }
 
             val now = remember { System.currentTimeMillis() }

@@ -11,6 +11,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.i18n.LanguagePref
+import dev.lsy.vinylscrobbler.i18n.CurrentLang
+import dev.lsy.vinylscrobbler.i18n.pick
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -49,7 +51,7 @@ class SettingsStore(context: Context) {
     val discogsAccount: Flow<DiscogsAccount?> = store.data.map { p ->
         if (p[Keys.DISCOGS_CONNECTED] == true) {
             DiscogsAccount(
-                username = p[Keys.DISCOGS_USERNAME].orEmpty().ifEmpty { "unbekannt" },
+                username = p[Keys.DISCOGS_USERNAME].orEmpty().ifEmpty { pick(CurrentLang.value, "unbekannt", "unknown") },
                 recordCount = p[Keys.DISCOGS_RECORDS] ?: 0,
             )
         } else null
@@ -58,7 +60,7 @@ class SettingsStore(context: Context) {
     val lastFmAccount: Flow<LastFmAccount?> = store.data.map { p ->
         if (p[Keys.LASTFM_CONNECTED] == true) {
             LastFmAccount(
-                username = p[Keys.LASTFM_USERNAME].orEmpty().ifEmpty { "unbekannt" },
+                username = p[Keys.LASTFM_USERNAME].orEmpty().ifEmpty { pick(CurrentLang.value, "unbekannt", "unknown") },
                 scrobbleCount = p[Keys.LASTFM_SCROBBLES] ?: 0,
             )
         } else null

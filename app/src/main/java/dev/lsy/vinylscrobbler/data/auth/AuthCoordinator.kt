@@ -11,6 +11,7 @@ import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
 import dev.lsy.vinylscrobbler.i18n.Lang
 import dev.lsy.vinylscrobbler.i18n.LanguagePref
 import dev.lsy.vinylscrobbler.i18n.pick
+import dev.lsy.vinylscrobbler.data.log.ActivityLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,6 +61,11 @@ class AuthCoordinator(
 
     private val _lastFmError = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val lastFmError: SharedFlow<String> = _lastFmError.asSharedFlow()
+
+    init {
+        scope.launch { _discogsError.collect { ActivityLog.error("Discogs", it) } }
+        scope.launch { _lastFmError.collect { ActivityLog.error("Last.fm", it) } }
+    }
 
     @Volatile var discogsBrowserOpen: Boolean = false
         private set
@@ -142,6 +148,7 @@ class AuthCoordinator(
                 withContext(Dispatchers.IO) { api.collection(username, perPage = 1, page = 1).pagination?.items ?: 0 }
             }.getOrDefault(0)
             settings.setDiscogsConnected(DiscogsAccount(username, count))
+            ActivityLog.info("Discogs", pick(lang, "Verbunden als @$username · $count Platten", "Connected as @$username · $count records"))
             settings.clearDiscogsRequestToken()
         } catch (t: Throwable) {
             settings.clearDiscogsRequestToken()
@@ -175,6 +182,7 @@ class AuthCoordinator(
                         account = LastFmAccount(session.username, info?.playcount ?: 0),
                         sessionKey = session.sessionKey,
                     )
+                    ActivityLog.info("Last.fm", pick(lang, "Verbunden als @${session.username}", "Connected as @${session.username}"))
                     settings.clearLastFmRequestToken()
                     lastFmBrowserOpen = false
                     return@launch
