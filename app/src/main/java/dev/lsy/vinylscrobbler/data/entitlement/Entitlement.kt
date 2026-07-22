@@ -10,6 +10,7 @@ class Entitlement(private val settings: SettingsStore) {
     val ownedSku: Flow<String> = settings.ownedSku
 
     suspend fun ensureTrialStarted() {
+        if (!PAYWALL_ENABLED) return
         if (settings.trialStartMillis.first() <= 0L) {
             settings.setTrialStart(System.currentTimeMillis())
         }
@@ -20,6 +21,17 @@ class Entitlement(private val settings: SettingsStore) {
     }
 
     companion object {
+        /**
+         * Master switch for monetization. While false the app is free for everyone: no trial
+         * clock is started and the paywall never shows, but all of the billing, trial and
+         * entitlement code stays live so flipping this back to true is the only change needed.
+         *
+         * The trial deliberately does not start while this is false — otherwise every existing
+         * user would already be past their 30 days the moment the paywall is switched on.
+         * `PREVIEW_PAYWALL` in local.properties still forces the paywall for development.
+         */
+        const val PAYWALL_ENABLED = false
+
         const val TRIAL_DAYS = 30
         private val TRIAL_MILLIS = TRIAL_DAYS * 24L * 60L * 60L * 1000L
 

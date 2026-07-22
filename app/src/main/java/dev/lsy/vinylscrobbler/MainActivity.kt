@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dev.lsy.vinylscrobbler.BuildConfig
 import dev.lsy.vinylscrobbler.ThemeMode
+import dev.lsy.vinylscrobbler.data.Config
 import dev.lsy.vinylscrobbler.data.auth.AuthScheme
 import dev.lsy.vinylscrobbler.data.entitlement.Entitlement
 import dev.lsy.vinylscrobbler.i18n.Lang
@@ -99,7 +100,8 @@ class MainActivity : ComponentActivity() {
             var now by remember { mutableStateOf(System.currentTimeMillis()) }
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = System.currentTimeMillis() }
             val forceLocked = BuildConfig.PREVIEW_PAYWALL
-            val unlocked = !forceLocked && (BuildConfig.DEBUG || ownedSku.isNotBlank() || Entitlement.trialActive(trialStart, now))
+            val unlocked = !forceLocked &&
+                (!Entitlement.PAYWALL_ENABLED || BuildConfig.DEBUG || ownedSku.isNotBlank() || Entitlement.trialActive(trialStart, now))
 
             VinylTheme(mode) {
                 CompositionLocalProvider(LocalLang provides lang) {
@@ -127,7 +129,7 @@ class MainActivity : ComponentActivity() {
                                         locator.billing.purchase(this@MainActivity, sku)
                                     },
                                     onRestore = { scope.launch { locator.billing.restore() } },
-                                    onOpenKofi = { uriHandler.openUri("https://ko-fi.com/") },
+                                    onOpenKofi = { uriHandler.openUri(Config.KOFI_URL) },
                                 )
                             }
                         }

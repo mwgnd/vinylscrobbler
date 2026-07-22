@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.lsy.vinylscrobbler.data.Config
 import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.ButtonVariant
 import dev.lsy.vinylscrobbler.ui.components.LanguagePicker
@@ -119,7 +120,7 @@ fun ConnectScreen(
             )
             Spacer(Modifier.height(14.dp))
 
-            KofiLink(onClick = { uriHandler.openUri("https://ko-fi.com/") })
+            KofiLink(onClick = { uriHandler.openUri(Config.KOFI_URL) })
             Spacer(Modifier.height(Space.s5))
         }
 
@@ -347,7 +348,7 @@ private fun KofiLink(onClick: () -> Unit) {
             Icon(Icons.Rounded.Favorite, contentDescription = null, tint = VsKofi, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(Space.s2))
             Text(
-                text = tr("Werbefrei — unterstütze die Entwicklung auf Ko-fi", "Ad-free — support development on Ko-fi"),
+                text = tr("Kostenlos & werbefrei — unterstütze das Projekt auf Ko-fi", "Free & ad-free — support the project on Ko-fi"),
                 style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsFg2),
             )
         }

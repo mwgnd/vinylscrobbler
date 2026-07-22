@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.BuildConfig
 import dev.lsy.vinylscrobbler.ThemeMode
+import dev.lsy.vinylscrobbler.data.Config
 import dev.lsy.vinylscrobbler.data.log.ActivityLog
 import dev.lsy.vinylscrobbler.i18n.LanguagePref
 import dev.lsy.vinylscrobbler.i18n.LocalLang
@@ -103,7 +104,7 @@ fun SettingsScreen(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = Space.s4, end = Space.s4, bottom = Space.s6),
         ) {
             Spacer(Modifier.height(14.dp))
-            SupportCard(onDonate = { uriHandler.openUri("https://ko-fi.com/") })
+            SupportCard(onDonate = { uriHandler.openUri(Config.KOFI_URL) })
 
             Eyebrow(tr("KONTEN", "ACCOUNTS"), top = 22.dp)
             DiscogsCard(state = state, onConnect = viewModel::connectDiscogs, onDisconnect = viewModel::disconnectDiscogs, onResync = viewModel::resyncDiscogs)
@@ -198,7 +199,7 @@ private fun SupportCard(onDonate: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(tr("Projekt unterstützen", "Support the project"), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em, color = VsFg))
                 Spacer(Modifier.height(2.dp))
-                Text(tr("Werbefrei — ein Kaffee hält die Platten am Drehen.", "Ad-free — a coffee keeps the records spinning."), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsMuted))
+                Text(tr("Kostenlos & werbefrei — ein Kaffee hält die Platten am Drehen.", "Free & ad-free — a coffee keeps the records spinning."), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsMuted))
             }
             Spacer(Modifier.width(12.dp))
             Surface(onClick = onDonate, shape = ShapePill, color = VsKofi, modifier = Modifier.height(44.dp)) {
