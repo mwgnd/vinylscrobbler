@@ -8,6 +8,9 @@ import dev.lsy.vinylscrobbler.domain.model.Record
 import dev.lsy.vinylscrobbler.domain.model.Side
 import dev.lsy.vinylscrobbler.domain.model.Track
 
+internal fun String.stripDiscogsDisambiguator(): String =
+    replace(Regex("\\s*\\(\\d+\\)\\s*$"), "").trim()
+
 fun RecordEntity.toDomain(tracks: List<TrackEntity>): Record {
     val sides = tracks
         .sortedBy { it.sortIndex }
@@ -17,7 +20,7 @@ fun RecordEntity.toDomain(tracks: List<TrackEntity>): Record {
     return Record(
         id = id,
         title = title,
-        artist = artist,
+        artist = artist.stripDiscogsDisambiguator(),
         coverUrl = coverUrl,
         catalogNumber = catalogNumber,
         format = format,
@@ -49,7 +52,7 @@ fun List<Record>.toEntities(): Pair<List<RecordEntity>, List<TrackEntity>> {
 
 fun DiscogsCollectionItem.toRecord(): Record {
     val info = basicInformation
-    val artist = info.artists.firstOrNull()?.name.orEmpty()
+    val artist = info.artists.firstOrNull()?.name.orEmpty().stripDiscogsDisambiguator()
     val label = info.labels.firstOrNull()
     val catalog = when {
         label?.name != null && !label.catno.isNullOrBlank() -> "${label.name} · ${label.catno}"
