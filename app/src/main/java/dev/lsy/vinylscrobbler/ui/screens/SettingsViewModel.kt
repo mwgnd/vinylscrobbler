@@ -3,6 +3,8 @@ package dev.lsy.vinylscrobbler.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lsy.vinylscrobbler.ThemeMode
+import dev.lsy.vinylscrobbler.data.auth.AuthCoordinator
+import dev.lsy.vinylscrobbler.data.auth.AuthStart
 import dev.lsy.vinylscrobbler.data.repository.AccountsRepository
 import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
 import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
@@ -43,6 +45,7 @@ data class SettingsUiState(
     val wipeArmed: Boolean = false,
     val wipedNote: String? = null,
     val scrobbleCount: Int = 0,
+    val accountError: String? = null,
 )
 
 class SettingsViewModel(
@@ -50,7 +53,11 @@ class SettingsViewModel(
     private val accounts: AccountsRepository,
     private val collection: CollectionRepository,
     private val scrobbleRepository: ScrobbleRepository,
+    private val coordinator: AuthCoordinator,
 ) : ViewModel() {
+
+    private val openUrl = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val openUrlEvents: SharedFlow<String> = openUrl.asSharedFlow()
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
@@ -79,8 +86,22 @@ class SettingsViewModel(
                         preselectAll = snap.preselect,
                         showOverlay = snap.overlay,
                         lastSyncMillis = snap.lastSync,
+                        // An account arriving ends the handshake it belongs to.
+                        connectingDiscogs = it.connectingDiscogs && snap.discogs == null,
+                        connectingLastFm = it.connectingLastFm && snap.lastFm == null,
+                        accountError = if (snap.discogs != null || snap.lastFm != null) null else it.accountError,
                     )
                 }
+            }
+        }
+        viewModelScope.launch {
+            coordinator.discogsError.collect { message ->
+                _state.update { it.copy(connectingDiscogs = false, accountError = message) }
+            }
+        }
+        viewModelScope.launch {
+            coordinator.lastFmError.collect { message ->
+                _state.update { it.copy(connectingLastFm = false, accountError = message) }
             }
         }
         viewModelScope.launch {
@@ -100,6 +121,18 @@ class SettingsViewModel(
         }
         viewModelScope.launch {
             settings.language.collect { resolved -> lang.value = resolved }
+        }
+        viewModelScope.launch {
+            // Reflect a handshake still pending from an earlier visit, and keep the Last.fm
+            // poll alive after the user comes back from the browser.
+            if (coordinator.hasPendingDiscogs()) {
+                _state.update { it.copy(connectingDiscogs = it.discogs == null) }
+            }
+            val lastFmToken = coordinator.pendingLastFmToken()
+            if (lastFmToken != null) {
+                _state.update { it.copy(connectingLastFm = it.lastFm == null) }
+                coordinator.resumeLastFmPoll(lastFmToken)
+            }
         }
         refreshCacheSize()
     }
@@ -126,12 +159,18 @@ class SettingsViewModel(
         viewModelScope.launch { settings.setLanguagePref(pref) }
     }
 
+    // Both go through the AuthCoordinator, same as the onboarding Connect screen. Calling
+    // AccountsRepository directly skips the OAuth handshake entirely, so reconnecting from here
+    // could only ever fail once the stored tokens were gone.
     fun connectDiscogs() {
         if (_state.value.connectingDiscogs || _state.value.discogs != null) return
         _state.update { it.copy(connectingDiscogs = true) }
         viewModelScope.launch {
-            accounts.connectDiscogs()
-            _state.update { it.copy(connectingDiscogs = false) }
+            when (val result = coordinator.startDiscogs()) {
+                is AuthStart.OpenBrowser -> openUrl.emit(result.url)
+                is AuthStart.Failed -> _state.update { it.copy(connectingDiscogs = false, accountError = result.message) }
+                AuthStart.CompletedInline -> _state.update { it.copy(connectingDiscogs = false) }
+            }
         }
     }
 
@@ -139,8 +178,11 @@ class SettingsViewModel(
         if (_state.value.connectingLastFm || _state.value.lastFm != null) return
         _state.update { it.copy(connectingLastFm = true) }
         viewModelScope.launch {
-            accounts.connectLastFm()
-            _state.update { it.copy(connectingLastFm = false) }
+            when (val result = coordinator.startLastFm()) {
+                is AuthStart.OpenBrowser -> openUrl.emit(result.url)
+                is AuthStart.Failed -> _state.update { it.copy(connectingLastFm = false, accountError = result.message) }
+                AuthStart.CompletedInline -> _state.update { it.copy(connectingLastFm = false) }
+            }
         }
     }
 

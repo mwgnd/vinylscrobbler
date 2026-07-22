@@ -83,7 +83,7 @@ fun SettingsScreen(
     onOpenLog: () -> Unit,
     onResetToStart: () -> Unit,
     viewModel: SettingsViewModel = vsViewModel { locator, _ ->
-        SettingsViewModel(locator.settingsRepository, locator.accountsRepository, locator.collectionRepository, locator.scrobbleRepository)
+        SettingsViewModel(locator.settingsRepository, locator.accountsRepository, locator.collectionRepository, locator.scrobbleRepository, locator.authCoordinator)
     },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -91,6 +91,9 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         viewModel.wiped.collect { onResetToStart() }
+    }
+    LaunchedEffect(Unit) {
+        viewModel.openUrlEvents.collect { url -> uriHandler.openUri(url) }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -106,6 +109,10 @@ fun SettingsScreen(
             DiscogsCard(state = state, onConnect = viewModel::connectDiscogs, onDisconnect = viewModel::disconnectDiscogs, onResync = viewModel::resyncDiscogs)
             Spacer(Modifier.height(10.dp))
             LastFmCard(state = state, onConnect = viewModel::connectLastFm, onDisconnect = viewModel::disconnectLastFm)
+            state.accountError?.let { message ->
+                Spacer(Modifier.height(10.dp))
+                AccountErrorNote(message)
+            }
             Spacer(Modifier.height(10.dp))
             ScrobblesEntry(count = state.scrobbleCount, onOpen = onOpenScrobbles)
 
@@ -342,6 +349,17 @@ private fun LastFmCard(state: SettingsUiState, onConnect: () -> Unit, onDisconne
         resyncing = false,
         onResync = null,
     )
+}
+
+@Composable
+private fun AccountErrorNote(message: String) {
+    SettingsCard {
+        Text(
+            text = message,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsDanger),
+        )
+    }
 }
 
 @Composable
