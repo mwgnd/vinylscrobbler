@@ -2,10 +2,12 @@ package dev.lsy.vinylscrobbler.di
 
 import android.content.Context
 import androidx.room.Room
+import dev.lsy.vinylscrobbler.billing.BillingRepository
 import dev.lsy.vinylscrobbler.data.Config
 import dev.lsy.vinylscrobbler.data.auth.AuthCoordinator
 import dev.lsy.vinylscrobbler.data.db.MIGRATION_1_2
 import dev.lsy.vinylscrobbler.data.db.VinylDatabase
+import dev.lsy.vinylscrobbler.data.entitlement.Entitlement
 import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsApi
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsOAuthClient
@@ -53,6 +55,8 @@ class ServiceLocator(context: Context) {
     val accountsRepository = AccountsRepository(discogsApi, lastFmClient, settings)
     val scrobbleRepository = ScrobbleRepository(lastFmClient, settings, database.scrobbleDao())
     val settingsRepository = SettingsRepository(appContext, settings)
+    val entitlement = Entitlement(settings)
+    val billing = BillingRepository(appContext, entitlement)
     val authCoordinator = AuthCoordinator(settings, accountsRepository, discogsOAuth, discogsApi, lastFmClient)
 
     private fun buildDiscogsApi(): DiscogsApi {

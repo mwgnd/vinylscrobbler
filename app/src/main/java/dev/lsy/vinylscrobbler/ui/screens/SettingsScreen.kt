@@ -186,7 +186,7 @@ private fun SupportCard(onDonate: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(tr("Projekt unterstützen", "Support the project"), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em, color = VsFg))
                 Spacer(Modifier.height(2.dp))
-                Text(tr("Kostenlos & werbefrei — ein Kaffee hält die Platten am Drehen.", "Free & ad-free — a coffee keeps the records spinning."), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsMuted))
+                Text(tr("Werbefrei — ein Kaffee hält die Platten am Drehen.", "Ad-free — a coffee keeps the records spinning."), style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsMuted))
             }
             Spacer(Modifier.width(12.dp))
             Surface(onClick = onDonate, shape = ShapePill, color = VsKofi, modifier = Modifier.height(44.dp)) {

@@ -30,6 +30,7 @@ android {
         buildConfigField("String", "DISCOGS_CONSUMER_SECRET", "\"${secret("discogs.consumerSecret")}\"")
         buildConfigField("String", "LASTFM_API_KEY", "\"${secret("lastfm.apiKey")}\"")
         buildConfigField("String", "LASTFM_API_SECRET", "\"${secret("lastfm.apiSecret")}\"")
+        buildConfigField("Boolean", "PREVIEW_PAYWALL", secret("previewPaywall").ifBlank { "false" })
     }
 
     buildTypes {
@@ -88,4 +89,5 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.billing.ktx)
 }

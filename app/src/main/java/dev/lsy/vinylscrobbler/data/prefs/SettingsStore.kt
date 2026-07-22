@@ -41,6 +41,8 @@ class SettingsStore(context: Context) {
         val PREF_SHOW_OVERLAY = booleanPreferencesKey("pref_show_overlay")
         val PREF_THEME_MODE = stringPreferencesKey("pref_theme_mode")
         val PREF_LANGUAGE = stringPreferencesKey("pref_language")
+        val TRIAL_START_MILLIS = longPreferencesKey("trial_start_millis")
+        val ENTITLEMENT_SKU = stringPreferencesKey("entitlement_sku")
         val LAST_SYNC_MILLIS = longPreferencesKey("last_sync_millis")
     }
 
@@ -181,9 +183,23 @@ class SettingsStore(context: Context) {
 
     suspend fun setLanguagePref(pref: LanguagePref) = store.edit { it[Keys.PREF_LANGUAGE] = pref.name }
 
+    val trialStartMillis: Flow<Long> = store.data.map { it[Keys.TRIAL_START_MILLIS] ?: 0L }
+
+    val ownedSku: Flow<String> = store.data.map { it[Keys.ENTITLEMENT_SKU].orEmpty() }
+
+    suspend fun setTrialStart(millis: Long) = store.edit { it[Keys.TRIAL_START_MILLIS] = millis }
+
+    suspend fun setOwnedSku(sku: String) = store.edit { it[Keys.ENTITLEMENT_SKU] = sku }
+
     suspend fun setLastSync(millis: Long) = store.edit { it[Keys.LAST_SYNC_MILLIS] = millis }
 
     suspend fun resetAll() {
-        store.edit { it.clear() }
+        val keepTrial = store.data.first()[Keys.TRIAL_START_MILLIS]
+        val keepSku = store.data.first()[Keys.ENTITLEMENT_SKU]
+        store.edit { p ->
+            p.clear()
+            if (keepTrial != null) p[Keys.TRIAL_START_MILLIS] = keepTrial
+            if (!keepSku.isNullOrEmpty()) p[Keys.ENTITLEMENT_SKU] = keepSku
+        }
     }
 }

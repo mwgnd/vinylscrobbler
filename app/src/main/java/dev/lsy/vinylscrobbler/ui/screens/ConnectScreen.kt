@@ -347,7 +347,7 @@ private fun KofiLink(onClick: () -> Unit) {
             Icon(Icons.Rounded.Favorite, contentDescription = null, tint = VsKofi, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(Space.s2))
             Text(
-                text = tr("Kostenlos & werbefrei — unterstütze das Projekt auf Ko-fi", "Free & ad-free — support the project on Ko-fi"),
+                text = tr("Werbefrei — unterstütze die Entwicklung auf Ko-fi", "Ad-free — support development on Ko-fi"),
                 style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsFg2),
             )
         }
