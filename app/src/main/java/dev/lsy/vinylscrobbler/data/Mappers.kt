@@ -8,8 +8,13 @@ import dev.lsy.vinylscrobbler.domain.model.Record
 import dev.lsy.vinylscrobbler.domain.model.Side
 import dev.lsy.vinylscrobbler.domain.model.Track
 
-internal fun String.stripDiscogsDisambiguator(): String =
-    replace(Regex("\\s*\\(\\d+\\)\\s*$"), "").trim()
+// Discogs appends a small numeric suffix to disambiguate same-named artists ("Anne (43)").
+private val DISCOGS_DISAMBIGUATOR = Regex("""\s*\(\d{1,4}\)\s*$""")
+
+internal fun String.stripDiscogsDisambiguator(): String {
+    val stripped = replace(DISCOGS_DISAMBIGUATOR, "").trim()
+    return stripped.ifBlank { trim() }
+}
 
 fun RecordEntity.toDomain(tracks: List<TrackEntity>): Record {
     val sides = tracks
@@ -20,6 +25,7 @@ fun RecordEntity.toDomain(tracks: List<TrackEntity>): Record {
     return Record(
         id = id,
         title = title,
+        // Safety net: rows written before normalization moved to toEntities still carry the suffix.
         artist = artist.stripDiscogsDisambiguator(),
         coverUrl = coverUrl,
         catalogNumber = catalogNumber,
@@ -31,7 +37,15 @@ fun RecordEntity.toDomain(tracks: List<TrackEntity>): Record {
 
 fun List<Record>.toEntities(): Pair<List<RecordEntity>, List<TrackEntity>> {
     val records = map { r ->
-        RecordEntity(r.id, r.title, r.artist, r.coverUrl, r.catalogNumber, r.format, r.coverStyle)
+        RecordEntity(
+            r.id,
+            r.title,
+            r.artist.stripDiscogsDisambiguator(),
+            r.coverUrl,
+            r.catalogNumber,
+            r.format,
+            r.coverStyle,
+        )
     }
     var sort = 0
     val tracks = flatMap { r ->
@@ -52,7 +66,7 @@ fun List<Record>.toEntities(): Pair<List<RecordEntity>, List<TrackEntity>> {
 
 fun DiscogsCollectionItem.toRecord(): Record {
     val info = basicInformation
-    val artist = info.artists.firstOrNull()?.name.orEmpty().stripDiscogsDisambiguator()
+    val artist = info.artists.firstOrNull()?.name.orEmpty()
     val label = info.labels.firstOrNull()
     val catalog = when {
         label?.name != null && !label.catno.isNullOrBlank() -> "${label.name} · ${label.catno}"
