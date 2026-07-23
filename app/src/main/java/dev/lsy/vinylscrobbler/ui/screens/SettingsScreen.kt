@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +70,7 @@ import dev.lsy.vinylscrobbler.ui.theme.VsDanger
 import dev.lsy.vinylscrobbler.ui.theme.VsFg
 import dev.lsy.vinylscrobbler.ui.theme.VsFg2
 import dev.lsy.vinylscrobbler.ui.theme.VsKofi
+import dev.lsy.vinylscrobbler.R
 import dev.lsy.vinylscrobbler.ui.theme.VsMono
 import dev.lsy.vinylscrobbler.ui.theme.VsMuted
 import dev.lsy.vinylscrobbler.ui.theme.VsSuccess
@@ -144,6 +147,11 @@ fun SettingsScreen(
 
             Eyebrow(tr("GEFAHRENZONE", "DANGER ZONE"), top = 22.dp)
             DangerCard(state = state, onWipe = viewModel::onWipeTap)
+
+            AppFooter(
+                onOpenSource = { uriHandler.openUri(Config.GITHUB_URL) },
+                onOpenPrivacy = { uriHandler.openUri(Config.PRIVACY_URL) },
+            )
         }
     }
 }
@@ -218,6 +226,53 @@ private fun SupportCard(onDonate: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/**
+ * GPL-3.0 asks an interactive program to carry its licence notice; this is where the app does
+ * that, next to the source link the licence points at.
+ */
+@Composable
+private fun AppFooter(onOpenSource: () -> Unit, onOpenPrivacy: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            onClick = onOpenSource,
+            shape = ShapePill,
+            color = Color.Transparent,
+            border = androidx.compose.foundation.BorderStroke(1.dp, VsBorder),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_github),
+                    contentDescription = null,
+                    tint = VsFg2,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    tr("Quellcode auf GitHub", "Source on GitHub"),
+                    style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = VsFg2),
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            tr("Freie Software · GPL-3.0", "Free software · GPL-3.0"),
+            style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, letterSpacing = 0.08.em, color = VsMuted),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = tr("Datenschutzerklärung", "Privacy policy"),
+            modifier = Modifier.clickable(onClick = onOpenPrivacy).padding(horizontal = 8.dp, vertical = 4.dp),
+            style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsAccent),
+        )
     }
 }
 

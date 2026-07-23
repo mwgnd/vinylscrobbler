@@ -12,4 +12,6 @@ object Config {
     val hasLastFmKeys: Boolean = lastFmApiKey.isNotBlank() && lastFmApiSecret.isNotBlank()
 
     const val KOFI_URL = "https://ko-fi.com/vinyl_scrobbler/tip"
+    const val GITHUB_URL = "https://github.com/mwgnd/vinylscrobbler"
+    const val PRIVACY_URL = "https://mwgnd.github.io/vinylscrobbler/privacy.html"
 }
