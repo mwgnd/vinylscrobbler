@@ -13,14 +13,23 @@ val secrets = Properties().apply {
 }
 fun secret(name: String): String = secrets.getProperty(name, "").orEmpty()
 
+// Release signing. keystore.properties and the .jks live outside version control (see .gitignore);
+// when they are absent the release build simply stays unsigned instead of failing the whole build.
+val keystoreProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) load(file.inputStream())
+}
+val hasReleaseKeystore = keystoreProps.getProperty("storeFile").isNullOrBlank().not() &&
+    rootProject.file(keystoreProps.getProperty("storeFile", "")).exists()
+
 android {
     namespace = "dev.lsy.vinylscrobbler"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.lsy.vinylscrobbler"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
 
@@ -33,13 +42,27 @@ android {
         buildConfigField("Boolean", "PREVIEW_PAYWALL", secret("previewPaywall").ifBlank { "false" })
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 also obfuscates the API secrets that BuildConfig bakes into the binary.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseKeystore) signingConfig = signingConfigs.getByName("release")
         }
     }
 
