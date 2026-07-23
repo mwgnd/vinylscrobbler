@@ -54,6 +54,8 @@ import dev.lsy.vinylscrobbler.domain.model.Record
 import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.CoverArt
 import dev.lsy.vinylscrobbler.ui.components.CountChip
+import dev.lsy.vinylscrobbler.ui.components.PillTone
+import dev.lsy.vinylscrobbler.ui.components.StatePill
 import dev.lsy.vinylscrobbler.ui.components.ShimmerTile
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
 import dev.lsy.vinylscrobbler.ui.components.VsWordmark
@@ -77,7 +79,7 @@ fun CollectionScreen(
     onOpenRecord: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: CollectionViewModel = vsViewModel { locator, _ ->
-        CollectionViewModel(locator.collectionRepository)
+        CollectionViewModel(locator.collectionRepository, locator.settingsRepository)
     },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -85,6 +87,7 @@ fun CollectionScreen(
     Column(Modifier.fillMaxSize()) {
         CollectionTopBlock(
             totalCount = state.totalCount,
+            demoMode = state.demoMode,
             query = state.query,
             refreshing = state.refreshing,
             onQueryChange = viewModel::setQuery,
@@ -111,6 +114,7 @@ fun CollectionScreen(
 @Composable
 private fun CollectionTopBlock(
     totalCount: Int,
+    demoMode: Boolean,
     query: String,
     refreshing: Boolean,
     onQueryChange: (String) -> Unit,
@@ -127,6 +131,10 @@ private fun CollectionTopBlock(
             VsWordmark(nameSize = 18.dp)
             Spacer(Modifier.width(10.dp))
             CountChip(if (totalCount == 1) tr("1 Platte", "1 record") else tr("$totalCount Platten", "$totalCount records"))
+            if (demoMode) {
+                Spacer(Modifier.width(Space.s2))
+                StatePill(tr("DEMO", "DEMO"), PillTone.Neutral)
+            }
             Spacer(Modifier.weight(1f))
             RefreshButton(refreshing = refreshing, onRefresh = onRefresh)
             Spacer(Modifier.width(Space.s2))

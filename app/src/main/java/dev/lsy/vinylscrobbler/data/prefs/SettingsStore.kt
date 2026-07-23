@@ -44,6 +44,7 @@ class SettingsStore(context: Context) {
         val PREF_SHOW_OVERLAY = booleanPreferencesKey("pref_show_overlay")
         val PREF_THEME_MODE = stringPreferencesKey("pref_theme_mode")
         val PREF_LANGUAGE = stringPreferencesKey("pref_language")
+        val DEMO_MODE = booleanPreferencesKey("demo_mode")
         val TRIAL_START_MILLIS = longPreferencesKey("trial_start_millis")
         val ENTITLEMENT_SKU = stringPreferencesKey("entitlement_sku")
         val LAST_SYNC_MILLIS = longPreferencesKey("last_sync_millis")
@@ -74,6 +75,15 @@ class SettingsStore(context: Context) {
     val showOverlay: Flow<Boolean> = store.data.map { it[Keys.PREF_SHOW_OVERLAY] ?: true }
 
     val lastSyncMillis: Flow<Long> = store.data.map { it[Keys.LAST_SYNC_MILLIS] ?: 0L }
+
+    /**
+     * Set while the user browses the sample collection instead of their own. Independent of the
+     * build-time fallback in the service locator: the keys can be present and the user still has
+     * no connected accounts.
+     */
+    val demoMode: Flow<Boolean> = store.data.map { it[Keys.DEMO_MODE] == true }
+
+    suspend fun setDemoMode(value: Boolean) = store.edit { it[Keys.DEMO_MODE] = value }
 
     /**
      * Last value seen on [discogsToken]. The OAuth interceptor signs requests from an OkHttp

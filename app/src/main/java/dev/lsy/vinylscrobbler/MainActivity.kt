@@ -68,8 +68,9 @@ class MainActivity : ComponentActivity() {
                     locator.entitlement.ensureTrialStarted()
                     val discogs = locator.settingsRepository.discogsAccount.first()
                     val lastFm = locator.settingsRepository.lastFmAccount.first()
+                    val demo = locator.settingsRepository.demoMode.first()
                     Startup(
-                        startDestination = if (discogs != null && lastFm != null) Routes.COLLECTION else Routes.CONNECT,
+                        startDestination = if ((discogs != null && lastFm != null) || demo) Routes.COLLECTION else Routes.CONNECT,
                         trialStart = locator.settings.trialStartMillis.first(),
                         ownedSku = locator.settings.ownedSku.first(),
                     )

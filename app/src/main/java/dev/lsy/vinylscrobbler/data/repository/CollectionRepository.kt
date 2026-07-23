@@ -34,11 +34,20 @@ class CollectionRepository(
 
     suspend fun recordCount(): Int = dao.count()
 
+    /** Drops every cached record — used when leaving the demo so no sample data survives. */
+    suspend fun clear() = dao.replaceAll(emptyList(), emptyList())
+
+    /**
+     * True when the collection should come from [DemoData]: either the build has no Discogs key
+     * at all, or the user chose to look around without connecting an account.
+     */
+    private suspend fun useDemoData(): Boolean = discogs == null || settings.demoMode.first()
+
     suspend fun getRecord(id: Long): Record? {
         val entity = dao.recordById(id) ?: return null
         var tracks = dao.tracksFor(id)
         val api = discogs
-        if (tracks.isEmpty() && api != null) {
+        if (tracks.isEmpty() && api != null && !useDemoData()) {
             val release = runCatching { api.release(entity.id) }.getOrNull()
             if (release != null) {
                 tracks = release.toTrackEntities(entity.id)
@@ -50,7 +59,7 @@ class CollectionRepository(
 
     suspend fun refresh(): Result<Int> {
         val result = runCatching {
-            val records = if (discogs != null) fetchFromDiscogs() else DemoData.records()
+            val records = if (useDemoData()) DemoData.records() else fetchFromDiscogs()
             val (recordEntities, trackEntities) = records.toEntities()
             dao.replaceAll(recordEntities, trackEntities)
             settings.setDiscogsRecordCount(records.size)

@@ -3,6 +3,7 @@ package dev.lsy.vinylscrobbler.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
+import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
 import dev.lsy.vinylscrobbler.domain.model.Record
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,7 @@ data class CollectionUiState(
     val records: List<Record> = emptyList(),
     val query: String = "",
     val refreshing: Boolean = false,
+    val demoMode: Boolean = false,
 ) {
     // Lazy: this is a data class, so an eager val would re-filter the whole collection on every
     // copy() — including ones that only flip `refreshing`.
@@ -26,7 +28,10 @@ data class CollectionUiState(
     val totalCount: Int get() = records.size
 }
 
-class CollectionViewModel(private val repository: CollectionRepository) : ViewModel() {
+class CollectionViewModel(
+    private val repository: CollectionRepository,
+    private val settings: SettingsRepository,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(CollectionUiState())
     val state: StateFlow<CollectionUiState> = _state.asStateFlow()
@@ -39,6 +44,9 @@ class CollectionViewModel(private val repository: CollectionRepository) : ViewMo
         }
         viewModelScope.launch {
             if (repository.recordCount() == 0) repository.refresh()
+        }
+        viewModelScope.launch {
+            settings.demoMode.collect { demo -> _state.update { it.copy(demoMode = demo) } }
         }
     }
 

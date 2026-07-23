@@ -165,6 +165,20 @@ class ConnectViewModel(
         if (syncing.value || !state.value.bothConnected) return
         syncing.value = true
         viewModelScope.launch {
+            // Leaving demo before the refresh, so it pulls the real collection and not the
+            // sample data the user may have been browsing a moment ago.
+            settings.setDemoMode(false)
+            collection.refresh()
+            onDone()
+        }
+    }
+
+    /** Fills the collection with [dev.lsy.vinylscrobbler.data.demo.DemoData] and opens it. */
+    fun startDemo(onDone: () -> Unit) {
+        if (syncing.value) return
+        syncing.value = true
+        viewModelScope.launch {
+            settings.setDemoMode(true)
             collection.refresh()
             onDone()
         }

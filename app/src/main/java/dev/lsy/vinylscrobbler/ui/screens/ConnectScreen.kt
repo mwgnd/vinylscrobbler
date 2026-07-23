@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -128,6 +129,7 @@ fun ConnectScreen(
             enabled = state.bothConnected,
             syncing = state.syncingCollection,
             onContinue = { viewModel.continueToCollection(onConnected) },
+            onStartDemo = { viewModel.startDemo(onConnected) },
         )
     }
 }
@@ -356,7 +358,12 @@ private fun KofiLink(onClick: () -> Unit) {
 }
 
 @Composable
-private fun ConnectActionBar(enabled: Boolean, syncing: Boolean, onContinue: () -> Unit) {
+private fun ConnectActionBar(
+    enabled: Boolean,
+    syncing: Boolean,
+    onContinue: () -> Unit,
+    onStartDemo: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = VsBg.copy(alpha = 0.88f),
@@ -375,6 +382,36 @@ private fun ConnectActionBar(enabled: Boolean, syncing: Boolean, onContinue: () 
                 text = if (enabled) tr("Bereit — deine Sammlung wartet", "Ready — your collection is waiting") else tr("Beide Konten verbinden, um fortzufahren", "Connect both accounts to continue"),
                 modifier = Modifier.fillMaxWidth(),
                 style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, color = VsMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            )
+            // Escape hatch for anyone without both accounts — reviewers included.
+            if (!enabled) {
+                Spacer(Modifier.height(Space.s3))
+                DemoLink(onClick = onStartDemo, enabled = !syncing)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DemoLink(onClick: () -> Unit, enabled: Boolean) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        shape = ShapePill,
+        color = Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(1.dp, VsBorder),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(Icons.Rounded.PlayCircleOutline, contentDescription = null, tint = VsFg2, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(Space.s2))
+            Text(
+                text = tr("Erst umsehen — Demo-Sammlung öffnen", "Just looking — open the demo collection"),
+                style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = VsFg2),
             )
         }
     }

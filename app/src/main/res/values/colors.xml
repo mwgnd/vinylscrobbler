@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#F5F8FF</color>
+    <!-- Flat average of the gradient background in the 512px store icon, so launcher and
+         listing icon read as the same artwork. -->
+    <color name="ic_launcher_background">#F1F5FD</color>
 </resources>

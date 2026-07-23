@@ -46,6 +46,7 @@ data class SettingsUiState(
     val wipedNote: String? = null,
     val scrobbleCount: Int = 0,
     val accountError: String? = null,
+    val demoMode: Boolean = false,
 )
 
 class SettingsViewModel(
@@ -123,6 +124,9 @@ class SettingsViewModel(
             settings.language.collect { resolved -> lang.value = resolved }
         }
         viewModelScope.launch {
+            settings.demoMode.collect { demo -> _state.update { it.copy(demoMode = demo) } }
+        }
+        viewModelScope.launch {
             // Reflect a handshake still pending from an earlier visit, and keep the Last.fm
             // poll alive after the user comes back from the browser.
             if (coordinator.hasPendingDiscogs()) {
@@ -166,6 +170,7 @@ class SettingsViewModel(
         if (_state.value.connectingDiscogs || _state.value.discogs != null) return
         _state.update { it.copy(connectingDiscogs = true) }
         viewModelScope.launch {
+            leaveDemo()
             when (val result = coordinator.startDiscogs()) {
                 is AuthStart.OpenBrowser -> openUrl.emit(result.url)
                 is AuthStart.Failed -> _state.update { it.copy(connectingDiscogs = false, accountError = result.message) }
@@ -178,11 +183,32 @@ class SettingsViewModel(
         if (_state.value.connectingLastFm || _state.value.lastFm != null) return
         _state.update { it.copy(connectingLastFm = true) }
         viewModelScope.launch {
+            leaveDemo()
             when (val result = coordinator.startLastFm()) {
                 is AuthStart.OpenBrowser -> openUrl.emit(result.url)
                 is AuthStart.Failed -> _state.update { it.copy(connectingLastFm = false, accountError = result.message) }
                 AuthStart.CompletedInline -> _state.update { it.copy(connectingLastFm = false) }
             }
+        }
+    }
+
+    /**
+     * Leaves the demo and drops everything it produced, so sample records and sample scrobbles
+     * can never mix with a real account. No-op outside the demo.
+     */
+    private suspend fun leaveDemo() {
+        if (!_state.value.demoMode) return
+        settings.setDemoMode(false)
+        collection.clear()
+        scrobbleRepository.clearHistory()
+    }
+
+    /** Demo banner action: leave the demo and send the user back to the connect screen. */
+    fun exitDemo() {
+        if (!_state.value.demoMode) return
+        viewModelScope.launch {
+            leaveDemo()
+            _wiped.emit(Unit)
         }
     }
 

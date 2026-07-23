@@ -31,7 +31,9 @@ class ScrobbleRepository(
 
     suspend fun scrobble(artist: String, tracks: List<Track>): Result<Int> {
         val result = runCatching {
-            val count = if (lastFm == null) {
+            // Demo runs never reach Last.fm — the history below is written either way so the
+            // scrobble screen still shows what a real run would produce.
+            val count = if (lastFm == null || settings.demoMode.first()) {
                 delay(1200)
                 settings.addScrobbles(tracks.size)
                 tracks.size

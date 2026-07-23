@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -104,6 +105,10 @@ fun SettingsScreen(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = Space.s4, end = Space.s4, bottom = Space.s6),
         ) {
             Spacer(Modifier.height(14.dp))
+            if (state.demoMode) {
+                DemoCard(onExit = viewModel::exitDemo)
+                Spacer(Modifier.height(10.dp))
+            }
             SupportCard(onDonate = { uriHandler.openUri(Config.KOFI_URL) })
 
             Eyebrow(tr("KONTEN", "ACCOUNTS"), top = 22.dp)
@@ -210,6 +215,55 @@ private fun SupportCard(onDonate: () -> Unit) {
                 ) {
                     Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                     Text(tr("Spenden", "Donate"), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DemoCard(onExit: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = ShapeMd,
+        color = VsSurface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, VsAccent.copy(alpha = 0.35f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(Space.s4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(42.dp).background(VsAccent, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.PlayCircleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tr("Demo-Modus aktiv", "Demo mode active"), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em, color = VsFg))
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    tr(
+                        "Beispielsammlung — es wird nichts zu Last.fm gesendet.",
+                        "Sample collection — nothing is sent to Last.fm.",
+                    ),
+                    style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsMuted),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Surface(
+                onClick = onExit,
+                shape = ShapePill,
+                color = Color.Transparent,
+                border = androidx.compose.foundation.BorderStroke(1.dp, VsBorder),
+                modifier = Modifier.height(44.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = Space.s4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(tr("Beenden", "Exit"), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VsFg))
                 }
             }
         }
