@@ -39,3 +39,6 @@ secrets.properties
 # --- OS / Logs ---
 *.log
 hs_err_pid*
+
+# --- Notizen zum Play-Release: bleiben lokal ---
+docs/local/
