@@ -130,10 +130,12 @@ private fun CollectionTopBlock(
         Row(verticalAlignment = Alignment.CenterVertically) {
             VsWordmark(nameSize = 18.dp)
             Spacer(Modifier.width(10.dp))
-            CountChip(if (totalCount == 1) tr("1 Platte", "1 record") else tr("$totalCount Platten", "$totalCount records"))
+            // Only ever one chip here: wordmark + two chips + both buttons overflow the bar on a
+            // 1080px screen. The record count is repeated in the result line below anyway.
             if (demoMode) {
-                Spacer(Modifier.width(Space.s2))
                 StatePill(tr("DEMO", "DEMO"), PillTone.Neutral)
+            } else {
+                CountChip(if (totalCount == 1) tr("1 Platte", "1 record") else tr("$totalCount Platten", "$totalCount records"))
             }
             Spacer(Modifier.weight(1f))
             RefreshButton(refreshing = refreshing, onRefresh = onRefresh)

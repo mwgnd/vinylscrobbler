@@ -10,8 +10,11 @@ import dev.lsy.vinylscrobbler.domain.model.Side
 import dev.lsy.vinylscrobbler.i18n.Lang
 import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -32,7 +35,7 @@ data class TracklistUiState(
 }
 
 class TracklistViewModel(
-    recordId: Long,
+    private val recordId: Long,
     private val collection: CollectionRepository,
     private val scrobbler: ScrobbleRepository,
     private val settings: SettingsRepository,
@@ -40,6 +43,10 @@ class TracklistViewModel(
 
     private val _state = MutableStateFlow(TracklistUiState())
     val state: StateFlow<TracklistUiState> = _state.asStateFlow()
+
+    /** Emits when the open record vanishes from the cache, so the screen can leave. */
+    private val _recordGone = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val recordGone: SharedFlow<Unit> = _recordGone.asSharedFlow()
 
     private var overlayEnabled: Boolean = true
     private var lang: Lang = Lang.DE
@@ -50,6 +57,14 @@ class TracklistViewModel(
         }
         viewModelScope.launch {
             settings.language.collect { lang = it }
+        }
+        viewModelScope.launch {
+            // Leaving the demo wipes the sample records; a tracklist left open on one of them
+            // would otherwise still offer to scrobble tracks that no longer exist — to a real
+            // Last.fm account, now that connecting is what ended the demo.
+            collection.observeRecordExists(recordId).collect { exists ->
+                if (!exists && _state.value.record != null) _recordGone.emit(Unit)
+            }
         }
         viewModelScope.launch {
             val record = collection.getRecord(recordId) ?: return@launch
@@ -96,6 +111,12 @@ class TracklistViewModel(
         val tracks = record.allTracks.filter { it.position in current.selected }
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
+            // Last line of defence against scrobbling a record that was deleted under us.
+            if (collection.getRecord(recordId) == null) {
+                _state.update { it.copy(busy = false) }
+                _recordGone.emit(Unit)
+                return@launch
+            }
             val result = scrobbler.scrobble(record.artist, tracks)
             val accepted = result.getOrNull()
             if (accepted == null || accepted <= 0) {

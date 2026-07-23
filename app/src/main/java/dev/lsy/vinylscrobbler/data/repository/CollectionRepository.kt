@@ -38,6 +38,14 @@ class CollectionRepository(
     suspend fun clear() = dao.replaceAll(emptyList(), emptyList())
 
     /**
+     * Whether a record is still in the cache. An open tracklist has to know when its record
+     * disappears underneath it — leaving the demo deletes every sample record while one of them
+     * may still be on screen.
+     */
+    fun observeRecordExists(id: Long): Flow<Boolean> =
+        dao.observeRecords().map { records -> records.any { it.id == id } }
+
+    /**
      * True when the collection should come from [DemoData]: either the build has no Discogs key
      * at all, or the user chose to look around without connecting an account.
      */

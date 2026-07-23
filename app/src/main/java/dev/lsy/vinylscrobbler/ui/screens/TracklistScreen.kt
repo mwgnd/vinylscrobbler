@@ -85,6 +85,10 @@ fun TracklistScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val record = state.record
 
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        viewModel.recordGone.collect { onBack() }
+    }
+
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TracklistAppBar(onBack = onBack, onOpenSettings = onOpenSettings)
