@@ -40,7 +40,7 @@ class MappersTest {
 
         val tracks = release.toTrackEntities(recordId = 1)
 
-        assertEquals(listOf("SEITE A", "SEITE A", "SEITE B", "SEITE B"), tracks.map { it.sideName })
+        assertEquals(listOf("A", "A", "B", "B"), tracks.map { it.sideName })
         assertEquals(listOf("One", "Two", "Three", "Four"), tracks.map { it.title })
         assertEquals(listOf(0, 1, 2, 3), tracks.map { it.sortIndex })
     }

@@ -84,8 +84,8 @@ object DemoData {
     private fun sidesFor(index: Int, album: DemoAlbum): List<Side> {
         if (album.title == "Kind of Blue") {
             return listOf(
-                Side("SEITE A", listOf(Track("A1", "So What"), Track("A2", "Freddie Freeloader"), Track("A3", "Blue in Green"))),
-                Side("SEITE B", listOf(Track("B1", "All Blues"), Track("B2", "Flamenco Sketches"))),
+                Side("A", listOf(Track("A1", "So What"), Track("A2", "Freddie Freeloader"), Track("A3", "Blue in Green"))),
+                Side("B", listOf(Track("B1", "All Blues"), Track("B2", "Flamenco Sketches"))),
             )
         }
         val seed = index * 3 + album.style
@@ -99,6 +99,6 @@ object DemoData {
         }
         val sideA = (1..aCount).map { Track("A$it", nextTitle()) }
         val sideB = (1..bCount).map { Track("B$it", nextTitle()) }
-        return listOf(Side("SEITE A", sideA), Side("SEITE B", sideB))
+        return listOf(Side("A", sideA), Side("B", sideB))
     }
 }

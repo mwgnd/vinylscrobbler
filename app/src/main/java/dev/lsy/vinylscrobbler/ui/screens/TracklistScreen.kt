@@ -214,7 +214,7 @@ private fun SideHeader(side: Side, allSelected: Boolean, onToggle: () -> Unit) {
             modifier = Modifier.padding(horizontal = 10.dp).height(44.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(side.name, style = TextStyle(fontFamily = VsMono, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.24.em, color = color))
+            Text(tr("SEITE ${side.name}", "SIDE ${side.name}"), style = TextStyle(fontFamily = VsMono, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.24.em, color = color))
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f).height(1.dp).background(VsBorder))
             Spacer(Modifier.width(10.dp))

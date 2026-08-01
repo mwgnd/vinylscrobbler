@@ -17,9 +17,20 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+/**
+ * Side names used to be stored with the German label baked in ("SEITE A"), which left English
+ * users looking at "SEITE" in the tracklist. Only the bare letter is stored now; strip the old
+ * prefix from cached rows so they render in the selected language too.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE tracks SET sideName = TRIM(SUBSTR(sideName, 7)) WHERE sideName LIKE 'SEITE %'")
+    }
+}
+
 @Database(
     entities = [RecordEntity::class, TrackEntity::class, ScrobbleEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class VinylDatabase : RoomDatabase() {

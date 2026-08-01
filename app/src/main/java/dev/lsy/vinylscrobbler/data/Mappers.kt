@@ -100,7 +100,8 @@ fun DiscogsRelease.toTrackEntities(recordId: Long): List<TrackEntity> {
             tracks.map { t ->
                 TrackEntity(
                     recordId = recordId,
-                    sideName = "SEITE $letter",
+                    // Bare side letter — the "SEITE"/"SIDE" label is added when rendering.
+                    sideName = letter,
                     position = t.position!!.trim(),
                     title = t.title!!.trim(),
                     sortIndex = sort++,
