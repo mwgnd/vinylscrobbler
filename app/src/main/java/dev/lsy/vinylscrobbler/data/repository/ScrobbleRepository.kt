@@ -29,7 +29,7 @@ class ScrobbleRepository(
 
     suspend fun clearHistory() = scrobbleDao.clear()
 
-    suspend fun scrobble(artist: String, tracks: List<Track>): Result<Int> {
+    suspend fun scrobble(artist: String, album: String?, tracks: List<Track>): Result<Int> {
         val result = runCatching {
             // Demo runs never reach Last.fm — the history below is written either way so the
             // scrobble screen still shows what a real run would produce.
@@ -40,7 +40,7 @@ class ScrobbleRepository(
             } else {
                 val sessionKey = settings.lastFmSessionKey.first()
                     ?: error(pick(CurrentLang.value, "Kein Last.fm-Session-Key hinterlegt.", "No Last.fm session key stored."))
-                val accepted = lastFm.scrobble(artist, tracks.map { it.title }, sessionKey)
+                val accepted = lastFm.scrobble(artist, album, tracks.map { it.title }, sessionKey)
                 settings.addScrobbles(accepted)
                 accepted
             }

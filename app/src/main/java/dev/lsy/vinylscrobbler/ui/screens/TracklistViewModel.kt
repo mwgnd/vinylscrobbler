@@ -117,7 +117,7 @@ class TracklistViewModel(
                 _recordGone.emit(Unit)
                 return@launch
             }
-            val result = scrobbler.scrobble(record.artist, tracks)
+            val result = scrobbler.scrobble(record.artist, record.title, tracks)
             val accepted = result.getOrNull()
             if (accepted == null || accepted <= 0) {
                 _state.update {

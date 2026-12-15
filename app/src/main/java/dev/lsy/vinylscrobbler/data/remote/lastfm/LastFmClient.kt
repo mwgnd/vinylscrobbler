@@ -52,8 +52,12 @@ class LastFmClient(
      * We do not know real track durations (the Discogs collection payload carries none), so each
      * track is assumed to be [ASSUMED_TRACK_SECONDS] long and the session is backdated
      * accordingly. Returns the number of scrobbles Last.fm accepted across all batches.
+     *
+     * [album] is what lets Last.fm file the scrobbles under the right release instead of guessing
+     * from the track title alone — without it they never reach the user's album statistics. A blank
+     * album is left out entirely rather than sent empty.
      */
-    suspend fun scrobble(artist: String, tracks: List<String>, sessionKey: String): Int {
+    suspend fun scrobble(artist: String, album: String?, tracks: List<String>, sessionKey: String): Int {
         if (tracks.isEmpty()) return 0
         val now = System.currentTimeMillis() / 1000L
         var accepted = 0
@@ -65,6 +69,7 @@ class LastFmClient(
             chunk.forEachIndexed { index, title ->
                 params["artist[$index]"] = artist
                 params["track[$index]"] = title
+                album?.takeIf { it.isNotBlank() }?.let { params["album[$index]"] = it }
                 val playOrder = tracks.size - (offset + index)
                 params["timestamp[$index]"] = (now - playOrder.toLong() * ASSUMED_TRACK_SECONDS).toString()
             }
