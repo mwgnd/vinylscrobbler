@@ -7,5 +7,4 @@ data class DiscogsAccount(
 
 data class LastFmAccount(
     val username: String,
-    val scrobbleCount: Int,
 )

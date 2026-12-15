@@ -183,11 +183,8 @@ class AuthCoordinator(
             while (isActive && System.currentTimeMillis() < deadline) {
                 try {
                     val session = withContext(Dispatchers.IO) { lf.getSession(token) }
-                    val info = runCatching {
-                        withContext(Dispatchers.IO) { lf.userInfo(session.username) }
-                    }.getOrNull()
                     settings.setLastFmConnected(
-                        account = LastFmAccount(session.username, info?.playcount ?: 0),
+                        account = LastFmAccount(session.username),
                         sessionKey = session.sessionKey,
                     )
                     ActivityLog.info("Last.fm", pick(lang, "Verbunden als @${session.username}", "Connected as @${session.username}"))

@@ -35,14 +35,11 @@ class ScrobbleRepository(
             // scrobble screen still shows what a real run would produce.
             val count = if (lastFm == null || settings.demoMode.first()) {
                 delay(1200)
-                settings.addScrobbles(tracks.size)
                 tracks.size
             } else {
                 val sessionKey = settings.lastFmSessionKey.first()
                     ?: error(pick(CurrentLang.value, "Kein Last.fm-Session-Key hinterlegt.", "No Last.fm session key stored."))
-                val accepted = lastFm.scrobble(artist, album, tracks.map { it.title }, sessionKey)
-                settings.addScrobbles(accepted)
-                accepted
+                lastFm.scrobble(artist, album, tracks.map { it.title }, sessionKey)
             }
             val now = System.currentTimeMillis()
             val entities = tracks.mapIndexed { index, track ->

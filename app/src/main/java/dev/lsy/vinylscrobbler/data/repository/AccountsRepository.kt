@@ -37,7 +37,7 @@ class AccountsRepository(
     suspend fun connectLastFm(): Result<LastFmAccount> = runCatching {
         if (lastFm == null) {
             delay(1100)
-            LastFmAccount(username = "manuel", scrobbleCount = 1284).also {
+            LastFmAccount(username = "manuel").also {
                 settings.setLastFmConnected(it, sessionKey = "demo-session-key")
             }
         } else {

@@ -4,8 +4,6 @@ import java.security.MessageDigest
 
 data class LastFmSession(val username: String, val sessionKey: String)
 
-data class LastFmUser(val username: String, val playcount: Int)
-
 class LastFmClient(
     private val api: LastFmApi,
     private val apiKey: String,
@@ -28,22 +26,6 @@ class LastFmClient(
     suspend fun getToken(): String {
         val response = api.call(signed("method" to "auth.getToken"))
         return response.get("token").asString
-    }
-
-    suspend fun userInfo(user: String): LastFmUser {
-        val response = api.call(
-            mapOf(
-                "method" to "user.getInfo",
-                "user" to user,
-                "api_key" to apiKey,
-                "format" to "json",
-            )
-        )
-        val u = response.getAsJsonObject("user")
-        return LastFmUser(
-            username = u.get("name").asString,
-            playcount = u.get("playcount").asString.toIntOrNull() ?: 0,
-        )
     }
 
     /**

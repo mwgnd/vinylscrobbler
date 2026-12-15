@@ -37,7 +37,6 @@ class SettingsStore(context: Context) {
         val LASTFM_CONNECTED = booleanPreferencesKey("lastfm_connected")
         val LASTFM_USERNAME = stringPreferencesKey("lastfm_username")
         val LASTFM_SESSION_KEY = stringPreferencesKey("lastfm_session_key")
-        val LASTFM_SCROBBLES = intPreferencesKey("lastfm_scrobbles")
         val LASTFM_REQUEST_TOKEN = stringPreferencesKey("lastfm_request_token")
 
         val PREF_PRESELECT_ALL = booleanPreferencesKey("pref_preselect_all")
@@ -63,7 +62,6 @@ class SettingsStore(context: Context) {
         if (p[Keys.LASTFM_CONNECTED] == true) {
             LastFmAccount(
                 username = p[Keys.LASTFM_USERNAME].orEmpty().ifEmpty { pick(CurrentLang.value, "unbekannt", "unknown") },
-                scrobbleCount = p[Keys.LASTFM_SCROBBLES] ?: 0,
             )
         } else null
     }
@@ -158,15 +156,7 @@ class SettingsStore(context: Context) {
         store.edit { p ->
             p[Keys.LASTFM_CONNECTED] = true
             p[Keys.LASTFM_USERNAME] = account.username
-            p[Keys.LASTFM_SCROBBLES] = account.scrobbleCount
             if (sessionKey != null) p[Keys.LASTFM_SESSION_KEY] = sessionKey
-        }
-    }
-
-    suspend fun addScrobbles(count: Int) {
-        store.edit { p ->
-            val current = p[Keys.LASTFM_SCROBBLES] ?: 0
-            p[Keys.LASTFM_SCROBBLES] = current + count
         }
     }
 
@@ -174,7 +164,6 @@ class SettingsStore(context: Context) {
         store.edit { p ->
             p[Keys.LASTFM_CONNECTED] = false
             p.remove(Keys.LASTFM_USERNAME)
-            p.remove(Keys.LASTFM_SCROBBLES)
             p.remove(Keys.LASTFM_SESSION_KEY)
             p.remove(Keys.LASTFM_REQUEST_TOKEN)
         }

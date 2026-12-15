@@ -482,7 +482,7 @@ private fun discogsRole(state: SettingsUiState): String = when {
 @Composable
 private fun lastFmRole(state: SettingsUiState): String = when {
     state.connectingLastFm -> tr("OAuth-Handshake läuft …", "OAuth handshake in progress …")
-    state.lastFm != null -> "@${state.lastFm.username} · ${formatNumber(state.lastFm.scrobbleCount, LocalLang.current)} Scrobbles"
+    state.lastFm != null -> "@${state.lastFm.username} · ${formatNumber(state.scrobbleCount, LocalLang.current)} Vinyl Scrobbles"
     else -> tr("Nicht verbunden", "Not connected")
 }
 
