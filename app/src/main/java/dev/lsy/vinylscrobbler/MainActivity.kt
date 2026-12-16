@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import dev.lsy.vinylscrobbler.BuildConfig
 import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.data.Config
@@ -157,7 +156,7 @@ class MainActivity : ComponentActivity() {
         if (data.path == AuthScheme.DISCOGS_PATH) {
             val requestToken = data.getQueryParameter("oauth_token")
             val verifier = data.getQueryParameter("oauth_verifier")
-            lifecycleScope.launch { locator.authCoordinator.completeDiscogs(requestToken, verifier) }
+            locator.authCoordinator.handleDiscogsCallback(requestToken, verifier)
             setIntent(Intent())
         }
     }

@@ -28,9 +28,21 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/**
+ * Numbered tracklists ("1" … "12") used to be split into sides by their first character, which
+ * filed "10" under side "1" and scrambled the play order. Those rows cannot be regrouped in place —
+ * their sortIndex already carries the wrong order — so drop every track whose side is not a letter;
+ * CollectionRepository.getRecord re-fetches a release whose tracklist is empty.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DELETE FROM tracks WHERE recordId IN (SELECT recordId FROM tracks WHERE sideName NOT GLOB '[A-Z]')")
+    }
+}
+
 @Database(
     entities = [RecordEntity::class, TrackEntity::class, ScrobbleEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class VinylDatabase : RoomDatabase() {

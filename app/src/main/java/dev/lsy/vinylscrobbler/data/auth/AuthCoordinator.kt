@@ -5,6 +5,7 @@ import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsApi
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsOAuthClient
 import dev.lsy.vinylscrobbler.data.remote.discogs.oauthEncode
 import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmClient
+import dev.lsy.vinylscrobbler.data.remote.lastfm.lastFmFailure
 import dev.lsy.vinylscrobbler.data.repository.AccountsRepository
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
@@ -23,8 +24,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import retrofit2.HttpException
 import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
 
 sealed interface AuthStart {
     data object CompletedInline : AuthStart
@@ -92,6 +93,8 @@ class AuthCoordinator(
             settings.setDiscogsRequestToken(token, secret)
             discogsBrowserOpen = true
             AuthStart.OpenBrowser("https://www.discogs.com/oauth/authorize?oauth_token=${oauthEncode(token)}")
+        } catch (c: CancellationException) {
+            throw c
         } catch (t: Throwable) {
             AuthStart.Failed(t.message ?: pick(lang, "Discogs-Request-Token fehlgeschlagen", "Discogs request token failed"))
         }
@@ -109,6 +112,8 @@ class AuthCoordinator(
             lastFmBrowserOpen = true
             pollLastFm(token)
             AuthStart.OpenBrowser(lf.authorizeUrl(token))
+        } catch (c: CancellationException) {
+            throw c
         } catch (t: Throwable) {
             AuthStart.Failed(t.message ?: pick(lang, "Last.fm-Token fehlgeschlagen", "Last.fm token failed"))
         }
@@ -118,7 +123,17 @@ class AuthCoordinator(
         if (hasLastFm) pollLastFm(token)
     }
 
-    suspend fun completeDiscogs(rtFromCallback: String?, verifier: String?) {
+    /**
+     * Finishes the Discogs handshake for a callback deep link. Runs in this coordinator's own
+     * process-wide scope, not the caller's: the activity that receives the link may be recreated
+     * (rotation) or finished while the access token is being exchanged, and cancelling that
+     * exchange would throw away the single-use request token and fail the whole sign-in.
+     */
+    fun handleDiscogsCallback(rtFromCallback: String?, verifier: String?) {
+        scope.launch { completeDiscogs(rtFromCallback, verifier) }
+    }
+
+    private suspend fun completeDiscogs(rtFromCallback: String?, verifier: String?) {
         discogsBrowserOpen = false
         if (verifier.isNullOrBlank()) {
             settings.clearDiscogsRequestToken()
@@ -158,6 +173,8 @@ class AuthCoordinator(
             settings.setDiscogsConnected(DiscogsAccount(username, count))
             ActivityLog.info("Discogs", pick(lang, "Verbunden als @$username · $count Platten", "Connected as @$username · $count records"))
             settings.clearDiscogsRequestToken()
+        } catch (c: CancellationException) {
+            throw c
         } catch (t: Throwable) {
             settings.clearDiscogsRequestToken()
             _discogsError.emit(t.message ?: pick(lang, "Discogs-Authentifizierung fehlgeschlagen", "Discogs authentication failed"))
@@ -191,11 +208,17 @@ class AuthCoordinator(
                     settings.clearLastFmRequestToken()
                     lastFmBrowserOpen = false
                     return@launch
+                } catch (c: CancellationException) {
+                    throw c
                 } catch (t: Throwable) {
-                    if (isPermanentLastFmError(t)) {
+                    val failure = t.lastFmFailure()
+                    if (failure.code in PERMANENT_LASTFM_CODES) {
                         settings.clearLastFmRequestToken()
                         lastFmBrowserOpen = false
-                        _lastFmError.emit(lastFmErrorMessage(t))
+                        _lastFmError.emit(
+                            failure.message ?: t.message
+                                ?: pick(lang, "Last.fm-Autorisierung fehlgeschlagen", "Last.fm authorization failed"),
+                        )
                         return@launch
                     }
                 }
@@ -207,25 +230,9 @@ class AuthCoordinator(
         }
     }
 
-    private fun isPermanentLastFmError(t: Throwable): Boolean {
-        val http = t as? HttpException ?: return false
-        val body = runCatching { http.response()?.errorBody()?.string().orEmpty() }.getOrDefault("")
-        val code = PERMANENT_ERROR_CODE.find(body)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: -1
-        return code in PERMANENT_LASTFM_CODES
-    }
-
-    private fun lastFmErrorMessage(t: Throwable): String {
-        val http = t as? HttpException
-        val body = runCatching { http?.response()?.errorBody()?.string().orEmpty() }.getOrDefault("")
-        val message = LASTFM_MESSAGE.find(body)?.groupValues?.getOrNull(1)
-        return message ?: t.message ?: pick(lang, "Last.fm-Autorisierung fehlgeschlagen", "Last.fm authorization failed")
-    }
-
     private companion object {
         const val POLL_INTERVAL_MILLIS = 2500L
         const val POLL_TIMEOUT_MILLIS = 6 * 60 * 1000L
         val PERMANENT_LASTFM_CODES = setOf(4, 13, 26)
-        val PERMANENT_ERROR_CODE = Regex("\"error\"\\s*:\\s*(\\d+)")
-        val LASTFM_MESSAGE = Regex("\"message\"\\s*:\\s*\"([^\"]+)\"")
     }
 }

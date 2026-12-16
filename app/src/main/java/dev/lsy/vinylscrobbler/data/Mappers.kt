@@ -89,12 +89,25 @@ fun DiscogsCollectionItem.toRecord(): Record {
     )
 }
 
+/**
+ * Side a Discogs position belongs to: the leading letter of vinyl positions ("A1", "B2"). Plain
+ * numbered tracklists ("1" … "12") carry no side, so they share one unnamed side — grouping them by
+ * their first character would put "10" and "11" next to "1" and give every other track its own side.
+ */
+internal fun sideOf(position: String): String {
+    val first = position.trim().first()
+    return if (first.isLetter()) first.uppercaseChar().toString() else NO_SIDE
+}
+
+/** Side name of tracks that are not split into vinyl sides. */
+const val NO_SIDE = ""
+
 fun DiscogsRelease.toTrackEntities(recordId: Long): List<TrackEntity> {
     var sort = 0
     return tracklist
         .filter { it.type == null || it.type == "track" }
         .filter { !it.position.isNullOrBlank() && !it.title.isNullOrBlank() }
-        .groupBy { it.position!!.trim().first().uppercaseChar().toString() }
+        .groupBy { sideOf(it.position!!) }
         .toSortedMap()
         .flatMap { (letter, tracks) ->
             tracks.map { t ->

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.lsy.vinylscrobbler.data.NO_SIDE
 import dev.lsy.vinylscrobbler.domain.model.Side
 import dev.lsy.vinylscrobbler.domain.model.Track
 import dev.lsy.vinylscrobbler.i18n.tr
@@ -214,7 +215,8 @@ private fun SideHeader(side: Side, allSelected: Boolean, onToggle: () -> Unit) {
             modifier = Modifier.padding(horizontal = 10.dp).height(44.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(tr("SEITE ${side.name}", "SIDE ${side.name}"), style = TextStyle(fontFamily = VsMono, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.24.em, color = color))
+            val label = if (side.name == NO_SIDE) "TRACKLIST" else tr("SEITE ${side.name}", "SIDE ${side.name}")
+            Text(label, style = TextStyle(fontFamily = VsMono, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.24.em, color = color))
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f).height(1.dp).background(VsBorder))
             Spacer(Modifier.width(10.dp))

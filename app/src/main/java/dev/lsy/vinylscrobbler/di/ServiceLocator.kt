@@ -8,6 +8,7 @@ import dev.lsy.vinylscrobbler.data.Config
 import dev.lsy.vinylscrobbler.data.auth.AuthCoordinator
 import dev.lsy.vinylscrobbler.data.db.MIGRATION_1_2
 import dev.lsy.vinylscrobbler.data.db.MIGRATION_2_3
+import dev.lsy.vinylscrobbler.data.db.MIGRATION_3_4
 import dev.lsy.vinylscrobbler.data.db.VinylDatabase
 import dev.lsy.vinylscrobbler.data.entitlement.Entitlement
 import dev.lsy.vinylscrobbler.data.log.ActivityLog
@@ -52,7 +53,7 @@ class ServiceLocator(context: Context) {
 
     private val database: VinylDatabase =
         Room.databaseBuilder(appContext, VinylDatabase::class.java, "vinyl.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
 
     private val baseHttp: OkHttpClient = OkHttpClient.Builder()

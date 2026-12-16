@@ -46,6 +46,20 @@ class MappersTest {
     }
 
     @Test
+    fun `keeps numbered tracklists as one side in discogs order`() {
+        val release = DiscogsRelease(
+            id = 1,
+            tracklist = (1..12).map { n -> DiscogsTrack(position = "$n", title = "Track $n") },
+        )
+
+        val tracks = release.toTrackEntities(recordId = 1)
+
+        assertEquals(List(12) { "" }, tracks.map { it.sideName })
+        assertEquals((1..12).map { "$it" }, tracks.map { it.position })
+        assertEquals((0 until 12).toList(), tracks.map { it.sortIndex })
+    }
+
+    @Test
     fun `skips headings and entries without a position or title`() {
         val release = DiscogsRelease(
             id = 1,
