@@ -32,7 +32,7 @@
 <body>
 
 <h1>Datenschutzerklärung</h1>
-<p class="meta">VinylScrobbler für Android · Stand: 23. Juli 2026 · <a href="#en">English version below</a></p>
+<p class="meta">VinylScrobbler für Android · Stand: 28. Dezember 2026 · <a href="#en">English version below</a></p>
 
 <h2>1. Verantwortlicher</h2>
 <!-- Kontaktweg ist bewusst nur die E-Mail. Soll später eine ladungsfähige Anschrift
@@ -51,9 +51,11 @@
 <p>
   VinylScrobbler betreibt <strong>keine eigenen Server</strong>. Es gibt keine Registrierung, kein
   Nutzerkonto beim Anbieter, keine Analyse- oder Tracking-Werkzeuge, keine Werbung und keine
-  Absturzberichte. Alle Daten der App bleiben auf dem Gerät, mit einer Ausnahme: Die App
-  kommuniziert in Ihrem Auftrag direkt mit Discogs und Last.fm, weil genau das ihr Zweck ist —
-  Ihre Plattensammlung von Discogs zu laden und ausgewählte Titel bei Last.fm zu scrobbeln.
+  Absturzberichte. Abgesehen von einer Android-Datensicherung, falls Sie diese nutzen, bleiben alle
+  Daten der App auf dem Gerät, mit einer Ausnahme: Die App
+  kommuniziert in Ihrem Auftrag direkt mit Discogs und Last.fm, weil genau das ihr Zweck ist:
+  Ihre Plattensammlung von Discogs zu laden oder dort eine Platte zu suchen und ausgewählte Titel
+  bei Last.fm zu scrobbeln.
   Der Anbieter erhält von diesen Daten nichts.
 </p>
 
@@ -77,17 +79,27 @@
     <td>Anzeige der zuletzt gescrobbelten Titel in der App</td>
   </tr>
   <tr>
-    <td>Einstellungen: Sprache, Farbschema, Anzeigeoptionen, Zeitpunkt der letzten Synchronisierung</td>
+    <td>Einstellungen: Sprache, Farbschema, Anzeigeoptionen, Nutzung ohne Discogs-Konto, Zeitpunkt der letzten Synchronisierung</td>
     <td>Verhalten der App gemäß Ihrer Auswahl</td>
   </tr>
   <tr>
-    <td>Protokoll der App-Aktivität</td>
-    <td>Fehlersuche in der App selbst; liegt nur im Arbeitsspeicher und geht beim Beenden verloren</td>
+    <td>Letzte Suchbegriffe, Treffer und geöffnete Platten der Suche ohne Discogs-Konto</td>
+    <td>Erneute Anzeige ohne neue Anfrage an Discogs; liegt nur im Arbeitsspeicher und geht beim Beenden verloren</td>
+  </tr>
+  <tr>
+    <td>Zwischenspeicher der Cover-Bilder aus Sammlung und Suche</td>
+    <td>Anzeige ohne erneutes Laden; löschbar in den Einstellungen unter „Cover-Cache“</td>
+  </tr>
+  <tr>
+    <td>Protokoll der App-Aktivität: Anmeldungen mit Benutzername, Synchronisierungen, Scrobbles mit Künstler, Fehlermeldungen</td>
+    <td>Fehlersuche in der App selbst; umfasst die letzten Einträge und lässt sich in der App löschen</td>
   </tr>
 </table>
 <p>
   Die Zugangsdaten (Token und Session-Key) sind ausdrücklich von der Android-Datensicherung und von
-  der Geräteübertragung ausgenommen und gelangen daher auch nicht in ein Cloud-Backup.
+  der Geräteübertragung ausgenommen und gelangen daher auch nicht in ein Cloud-Backup. Haben Sie die
+  Android-Datensicherung eingeschaltet, kann sie Sammlung, Scrobble-Verlauf und Protokoll in Ihrem
+  Google-Konto sichern.
 </p>
 <p>
   Ihr Last.fm-Passwort wird zu keinem Zeitpunkt eingegeben, verarbeitet oder gespeichert: Die
@@ -99,18 +111,29 @@
 
 <h3>4.1 Discogs</h3>
 <p>
-  Beim Verbinden des Kontos und beim Laden der Sammlung sendet die App signierte Anfragen an
+  <strong>Mit Discogs-Konto:</strong> Beim Verbinden des Kontos und beim Laden der Sammlung sendet die App signierte Anfragen an
   <code>api.discogs.com</code>. Übermittelt werden dabei Ihr OAuth-Token, die angeforderte
-  Sammlungs- bzw. Release-Kennung und technisch bedingt Ihre IP-Adresse. Cover-Bilder werden von
-  den Bildservern von Discogs geladen, wobei ebenfalls Ihre IP-Adresse anfällt. Es gilt die
+  Sammlungs- bzw. Release-Kennung und technisch bedingt Ihre IP-Adresse.
+</p>
+<p>
+  <strong>Ohne Discogs-Konto:</strong> Wenn Sie eine Platte suchen, sendet die App Ihren Suchbegriff
+  an <code>api.discogs.com</code>, beim Öffnen eines Treffers dessen Kennung. Technisch bedingt
+  erhält Discogs dabei Ihre IP-Adresse. Eine Anmeldung findet nicht statt: Die App weist sich mit
+  ihrem eigenen Schlüssel aus, der für alle Nutzer gleich ist. Gesucht wird schon während der
+  Eingabe, sobald Sie kurz innehalten.
+</p>
+<p>
+  In beiden Fällen werden Cover-Bilder von den Bildservern von Discogs geladen, wobei ebenfalls Ihre
+  IP-Adresse anfällt. Es gilt die
   <a href="https://www.discogs.com/de/privacy" rel="noopener">Datenschutzerklärung von Discogs</a>.
 </p>
 
 <h3>4.2 Last.fm</h3>
 <p>
   Beim Verbinden des Kontos und bei jedem Scrobble sendet die App Anfragen an
-  <code>ws.audioscrobbler.com</code>. Übermittelt werden Ihr Session-Key sowie Künstler, Titel und
-  Zeitstempel der Titel, die Sie zum Scrobbeln ausgewählt haben. Es gilt die
+  <code>ws.audioscrobbler.com</code>. Übermittelt werden Ihr Session-Key, technisch bedingt Ihre
+  IP-Adresse sowie Künstler, Album, Titel und Zeitstempel der Titel, die Sie zum Scrobbeln
+  ausgewählt haben. Es gilt die
   <a href="https://www.last.fm/legal/privacy" rel="noopener">Datenschutzerklärung von Last.fm</a>.
 </p>
 
@@ -133,9 +156,9 @@
 <h2>5. Rechtsgrundlage</h2>
 <p>
   Die Verarbeitung auf dem Gerät und die Übermittlung an Discogs und Last.fm erfolgen zur Erfüllung
-  des Nutzungsvertrags über die App-Funktionen (Art. 6 Abs. 1 lit. b DSGVO). Die Verbindung zu
-  einem der Dienste kommt ausschließlich durch Ihre ausdrückliche Anmeldung zustande; ohne diese
-  verlassen keine Daten das Gerät.
+  des Nutzungsvertrags über die App-Funktionen (Art. 6 Abs. 1 lit. b DSGVO). Daten verlassen das
+  Gerät erst, wenn Sie sich bei einem der Dienste anmelden oder ohne Discogs-Konto eine Platte
+  suchen.
 </p>
 
 <h2>6. Speicherdauer und Löschung</h2>
@@ -177,7 +200,7 @@
 <hr>
 
 <h1 id="en">Privacy Policy</h1>
-<p class="meta">VinylScrobbler for Android · Last updated: 23 July 2026</p>
+<p class="meta">VinylScrobbler for Android · Last updated: 28 December 2026</p>
 
 <h2>1. Controller</h2>
 <p>
@@ -193,10 +216,11 @@
 <h2>2. Summary</h2>
 <p>
   VinylScrobbler runs <strong>no servers of its own</strong>. There is no sign-up, no account with
-  the developer, no analytics or tracking, no advertising and no crash reporting. All app data stays
-  on your device, with one exception: the app talks directly to Discogs and Last.fm on your behalf,
-  because that is precisely what it is for — loading your record collection from Discogs and
-  scrobbling selected tracks to Last.fm. The developer receives none of that data.
+  the developer, no analytics or tracking, no advertising and no crash reporting. Apart from an
+  Android backup, if you use one, all app data stays on your device, with one exception: the app talks directly to Discogs and Last.fm on your behalf,
+  because that is precisely what it is for: loading your record collection from Discogs, or looking a
+  record up there, and scrobbling selected tracks to Last.fm. The developer receives none of that
+  data.
 </p>
 
 <h2>3. Data stored on your device only</h2>
@@ -219,17 +243,27 @@
     <td>Showing recently scrobbled tracks inside the app</td>
   </tr>
   <tr>
-    <td>Settings: language, colour scheme, display options, last sync time</td>
+    <td>Settings: language, colour scheme, display options, use without a Discogs account, last sync time</td>
     <td>Making the app behave the way you configured it</td>
   </tr>
   <tr>
-    <td>Activity log</td>
-    <td>Troubleshooting within the app; held in memory only and lost when the app closes</td>
+    <td>Recent search terms, results and opened records when searching without a Discogs account</td>
+    <td>Showing them again without another request to Discogs; held in memory only and lost when the app closes</td>
+  </tr>
+  <tr>
+    <td>Cache of cover images from your collection and your searches</td>
+    <td>Showing them without loading them again; can be cleared in Settings under "Cover cache"</td>
+  </tr>
+  <tr>
+    <td>Activity log: sign-ins with username, syncs, scrobbles with artist, error messages</td>
+    <td>Troubleshooting within the app; covers the most recent entries and can be cleared in the app</td>
   </tr>
 </table>
 <p>
   The credentials (tokens and session key) are explicitly excluded from Android backup and from
-  device-to-device transfer, so they never reach a cloud backup.
+  device-to-device transfer, so they never reach a cloud backup. If you have
+  Android backup turned on, it may store your collection, scrobble history and activity log in your
+  Google account.
 </p>
 <p>
   Your Last.fm password is never entered, processed or stored: sign-in uses Last.fm's token-based
@@ -241,18 +275,28 @@
 
 <h3>4.1 Discogs</h3>
 <p>
-  When you connect your account and when your collection loads, the app sends signed requests to
+  <strong>With a Discogs account:</strong> When you connect your account and when your collection loads, the app sends signed requests to
   <code>api.discogs.com</code>, transmitting your OAuth token, the requested collection or release
-  identifier, and — unavoidably — your IP address. Cover images are loaded from Discogs' image
-  servers, which likewise see your IP address. Discogs'
+  identifier, and — unavoidably — your IP address.
+</p>
+<p>
+  <strong>Without a Discogs account:</strong> When you look a record up, the app sends your search
+  term to <code>api.discogs.com</code>, and the identifier of a result when you open it. Discogs
+  unavoidably receives your IP address. There is no sign-in: the app identifies itself with its own
+  key, which is the same for every user. Searching starts while you type, as soon as you pause
+  briefly.
+</p>
+<p>
+  In both cases cover images are loaded from Discogs' image servers, which likewise see your IP
+  address. Discogs'
   <a href="https://www.discogs.com/privacy" rel="noopener">privacy policy</a> applies.
 </p>
 
 <h3>4.2 Last.fm</h3>
 <p>
   When you connect your account and on every scrobble, the app sends requests to
-  <code>ws.audioscrobbler.com</code>, transmitting your session key together with the artist, title
-  and timestamp of the tracks you chose to scrobble. Last.fm's
+  <code>ws.audioscrobbler.com</code>, transmitting your session key, unavoidably your IP address,
+  and the artist, album, title and timestamp of the tracks you chose to scrobble. Last.fm's
   <a href="https://www.last.fm/legal/privacy" rel="noopener">privacy policy</a> applies.
 </p>
 
@@ -274,8 +318,8 @@
 <h2>5. Legal basis</h2>
 <p>
   On-device processing and the transfer to Discogs and Last.fm serve the performance of the contract
-  covering the app's functionality (Art. 6(1)(b) GDPR). A connection to either service is only
-  established by your explicit sign-in; without it, no data leaves the device.
+  covering the app's functionality (Art. 6(1)(b) GDPR). Data only leaves the device once you sign in
+  to one of the services or look a record up without a Discogs account.
 </p>
 
 <h2>6. Retention and deletion</h2>

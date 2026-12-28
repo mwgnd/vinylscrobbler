@@ -3,7 +3,7 @@
 Final text for the Console. Two changes were made against the first draft, both marked below:
 the sync claim (the app has no background sync — `CollectionViewModel` refreshes only when the
 cache is empty, otherwise on pull-to-refresh or the Settings resync button), and an explicit note
-that both accounts are required, which doubles as a pointer to the demo.
+on which accounts are needed (Last.fm yes, Discogs optional), which doubles as a pointer to the demo.
 
 ---
 
@@ -27,13 +27,14 @@ Cover antippen → Tracks wählen → scrobbeln. Einzeln, seitenweise oder die g
 DRIN IST
 • Komplette Discogs-Sammlung mit Covern, per Tap synchronisiert
 • Blitzschnelle Suche über Alben & Künstler
+• Kein Discogs-Konto? Platte suchen und direkt scrobbeln
 • Trackliste nach Seiten (A/B) sortiert
 • Erfolgsmeldung direkt nach dem Scrobbeln
 
 FAIR & PRIVAT
 Kostenlos, werbefrei, spricht direkt mit Discogs und Last.fm — keine eigenen Server, keine Zwischenstation. Von einem Vinyl-Fan für Vinyl-Fans. Wer mag, unterstützt auf Ko-fi.
 
-Voraussetzung: ein Discogs- und ein Last.fm-Konto. Ohne Konto kannst du die Demo-Sammlung ansehen.
+Voraussetzung: ein Last.fm-Konto. Ein Discogs-Konto bringt deine Sammlung mit, ist aber kein Muss. Ganz ohne Konto kannst du die Demo-Sammlung ansehen.
 
 Auflegen, antippen, scrobbeln.
 ```
@@ -60,13 +61,14 @@ Tap a cover → pick your tracks → scrobble. One track, a whole side or the en
 WHAT'S INSIDE
 • Your full Discogs collection with covers, synced with a tap
 • Lightning-fast search across albums & artists
+• No Discogs account? Look the record up and scrobble it right away
 • Tracklist grouped by sides (A/B)
 • Instant confirmation right after scrobbling
 
 FAIR & PRIVATE
 Free, ad-free, and talks straight to Discogs and Last.fm — no servers of mine in between. Built by a vinyl fan for vinyl fans. Support it on Ko-fi if you like.
 
-You'll need a Discogs and a Last.fm account. Without one, browse the demo collection first.
+You'll need a Last.fm account. A Discogs account brings in your collection, but it's optional. With no account at all, you can browse the demo collection.
 
 Drop the needle, tap, scrobble.
 ```

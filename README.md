@@ -30,6 +30,9 @@ The whole thing is here — that's rather the point of it being open source.
 
 - Loads your complete Discogs collection with covers and caches it offline
 - Search across albums and artists
+- Works without a Discogs account: look the record up and scrobble it. Last.fm is the only account
+  you need
+- Compilations go out under the artist of each track, not under "Various"
 - Tracklist grouped by sides (A/B), select single tracks, a whole side, or the entire record
 - Scrobbles the selection to Last.fm with a confirmation right after
 - German and English, follows the system language by default
@@ -56,7 +59,8 @@ The whole thing is here — that's rather the point of it being open source.
 Nothing is collected. There is no server of mine anywhere in the picture, no analytics, no crash
 reporting, no ads. Your Discogs OAuth token and your Last.fm session key stay on the device and are
 excluded from Android backup and device-to-device transfer. Last.fm sign-in is token-based — the app
-never sees your password.
+never sees your password. If you use the app without a Discogs account, what you search for goes to
+Discogs, without any sign-in.
 
 Full text: [Privacy policy](https://mwgnd.github.io/vinylscrobbler/privacy.html)
 
@@ -90,7 +94,8 @@ Without keys the app still builds and runs — it falls back to the demo collect
 
 Kotlin, Jetpack Compose, Material 3. MVVM with repositories and manual DI (no Hilt). Room for the
 collection cache, DataStore for settings, Retrofit + OkHttp for both APIs, Coil for covers.
-Discogs uses hand-rolled OAuth 1.0a; Last.fm uses its token-based web auth. minSdk 26.
+Discogs uses hand-rolled OAuth 1.0a for the collection and the app key alone for searching; Last.fm
+uses its token-based web auth. minSdk 26.
 
 ## Licence
 
