@@ -2,6 +2,7 @@ package dev.lsy.vinylscrobbler.data.repository
 
 import dev.lsy.vinylscrobbler.data.demo.DemoData
 import dev.lsy.vinylscrobbler.data.db.CollectionDao
+import dev.lsy.vinylscrobbler.data.db.TrackEntity
 import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsApi
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsCollectionItem
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import retrofit2.HttpException
+import kotlin.coroutines.cancellation.CancellationException
 
 class CollectionRepository(
     private val dao: CollectionDao,
@@ -53,15 +55,13 @@ class CollectionRepository(
 
     suspend fun getRecord(id: Long): Record? {
         val entity = dao.recordById(id) ?: return null
-        var tracks = dao.tracksFor(id)
         val api = discogs
-        if (tracks.isEmpty() && api != null && !useDemoData()) {
-            val release = runCatching { api.release(entity.id) }.getOrNull()
-            if (release != null) {
-                tracks = release.toTrackEntities(entity.id)
-                if (tracks.isNotEmpty()) dao.insertTracks(tracks)
-            }
-        }
+        val tracks = loadTracks(
+            cached = dao.tracksFor(id),
+            canFetch = api != null && !useDemoData(),
+            fetch = { api?.release(id)?.toTrackEntities(id).orEmpty() },
+            store = { dao.replaceTracks(id, it) },
+        )
         return entity.toDomain(tracks)
     }
 
@@ -121,4 +121,28 @@ class CollectionRepository(
         const val MAX_RATE_LIMIT_RETRIES = 4
         const val RATE_LIMIT_BACKOFF_MILLIS = 2000L
     }
+}
+
+/**
+ * The tracklist to show: [cached] as long as it is complete, otherwise a fresh one from [fetch],
+ * which is then handed to [store]. When fetching fails or yields nothing, an outdated list is still
+ * better than an empty screen, so [cached] stays.
+ */
+internal suspend fun loadTracks(
+    cached: List<TrackEntity>,
+    canFetch: Boolean,
+    fetch: suspend () -> List<TrackEntity>,
+    store: suspend (List<TrackEntity>) -> Unit,
+): List<TrackEntity> {
+    if (!canFetch || (cached.isNotEmpty() && cached.none { it.outdated })) return cached
+    val fresh = try {
+        fetch()
+    } catch (c: CancellationException) {
+        throw c
+    } catch (_: Exception) {
+        emptyList()
+    }
+    if (fresh.isEmpty()) return cached
+    store(fresh)
+    return fresh
 }

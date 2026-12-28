@@ -22,6 +22,8 @@ data class Side(
 data class Track(
     val position: String,
     val title: String,
+    /** Set only when it differs from the record's artist, as on compilations. */
+    val artist: String? = null,
 )
 
 data class Scrobble(

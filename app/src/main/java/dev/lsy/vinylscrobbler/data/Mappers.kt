@@ -4,6 +4,7 @@ import dev.lsy.vinylscrobbler.data.db.RecordEntity
 import dev.lsy.vinylscrobbler.data.db.TrackEntity
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsCollectionItem
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsRelease
+import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsTrack
 import dev.lsy.vinylscrobbler.domain.model.Record
 import dev.lsy.vinylscrobbler.domain.model.Side
 import dev.lsy.vinylscrobbler.domain.model.Track
@@ -17,16 +18,17 @@ internal fun String.stripDiscogsDisambiguator(): String {
 }
 
 fun RecordEntity.toDomain(tracks: List<TrackEntity>): Record {
+    // Safety net: rows written before normalization moved to toEntities still carry the suffix.
+    val recordArtist = artist.stripDiscogsDisambiguator()
     val sides = tracks
         .sortedBy { it.sortIndex }
         .groupBy { it.sideName }
-        .map { (name, ts) -> Side(name, ts.map { Track(it.position, it.title) }) }
+        .map { (name, ts) -> Side(name, ts.map { t -> Track(t.position, t.title, t.artist?.takeIf { it != recordArtist }) }) }
         .sortedBy { it.name }
     return Record(
         id = id,
         title = title,
-        // Safety net: rows written before normalization moved to toEntities still carry the suffix.
-        artist = artist.stripDiscogsDisambiguator(),
+        artist = recordArtist,
         coverUrl = coverUrl,
         catalogNumber = catalogNumber,
         format = format,
@@ -57,6 +59,7 @@ fun List<Record>.toEntities(): Pair<List<RecordEntity>, List<TrackEntity>> {
                     position = t.position,
                     title = t.title,
                     sortIndex = sort++,
+                    artist = t.artist,
                 )
             }
         }
@@ -102,9 +105,41 @@ internal fun sideOf(position: String): String {
 /** Side name of tracks that are not split into vinyl sides. */
 const val NO_SIDE = ""
 
+private const val TYPE_INDEX = "index"
+
+private val PART_POSITIONS = listOf(
+    Regex("""^([A-Z]+\d*)(?:\.\w+|\s.+|[a-z])$"""), // A1.1, A.I, A2 Part I, B1a
+    Regex("""^([A-Z]+\d+)-\w+$"""), // D2-1, but not A-1, which is a track of its own
+    Regex("""^(\d+)(?:\.\w+|[a-z])$"""), // 1.1, 1a, but not 1-03, which is disc and track
+)
+
+/** Position a part shares with its siblings: "A1.1" and "A1.2" both sit on "A1". */
+internal fun groupPosition(position: String): String =
+    PART_POSITIONS.firstNotNullOfOrNull { it.find(position)?.groupValues?.get(1) } ?: position
+
+/**
+ * Discogs files multi-part pieces as an "index" entry whose parts hold the positions. Parts that
+ * share one position are a single track on the record ("Shine On You Crazy Diamond", A1.1 to A1.5).
+ * Parts with positions of their own, like the movements of a symphony, are tracks in their own right.
+ */
+internal fun List<DiscogsTrack>.flattenGroups(): List<DiscogsTrack> = flatMap { entry ->
+    if (entry.type != TYPE_INDEX) return@flatMap listOf(entry)
+    if (!entry.position.isNullOrBlank()) return@flatMap listOf(entry.copy(type = null))
+    val parts = entry.subTracks.orEmpty().filter { !it.position.isNullOrBlank() && !it.title.isNullOrBlank() }
+    val positions = parts.map { groupPosition(it.position!!.trim()) }.distinct()
+    when (positions.size) {
+        0 -> emptyList()
+        1 -> listOf(entry.copy(position = positions.single(), type = null))
+        else -> parts.map { part ->
+            part.copy(title = "${entry.title}: ${part.title}", artists = part.artists ?: entry.artists)
+        }
+    }
+}
+
 fun DiscogsRelease.toTrackEntities(recordId: Long): List<TrackEntity> {
     var sort = 0
     return tracklist
+        .flattenGroups()
         .filter { it.type == null || it.type == "track" }
         .filter { !it.position.isNullOrBlank() && !it.title.isNullOrBlank() }
         .groupBy { sideOf(it.position!!) }
@@ -118,6 +153,7 @@ fun DiscogsRelease.toTrackEntities(recordId: Long): List<TrackEntity> {
                     position = t.position!!.trim(),
                     title = t.title!!.trim(),
                     sortIndex = sort++,
+                    artist = t.artists?.firstOrNull()?.name?.stripDiscogsDisambiguator()?.takeIf { it.isNotBlank() },
                 )
             }
         }

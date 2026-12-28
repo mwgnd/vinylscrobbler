@@ -40,9 +40,24 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/**
+ * Tracklists cached so far lack the artist of each track and every multi-part piece. A cached list
+ * does not show whether it is affected, so all of them are marked and replaced one by one when
+ * opened. Demo records (the only ones with a generated cover) have nothing to fetch.
+ */
+internal val MIGRATION_4_5_SQL = listOf(
+    "ALTER TABLE tracks ADD COLUMN artist TEXT",
+    "ALTER TABLE tracks ADD COLUMN outdated INTEGER NOT NULL DEFAULT 0",
+    "UPDATE tracks SET outdated = 1 WHERE recordId IN (SELECT id FROM records WHERE coverStyle = 0)",
+)
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_4_5_SQL.forEach(db::execSQL)
+}
+
 @Database(
     entities = [RecordEntity::class, TrackEntity::class, ScrobbleEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class VinylDatabase : RoomDatabase() {

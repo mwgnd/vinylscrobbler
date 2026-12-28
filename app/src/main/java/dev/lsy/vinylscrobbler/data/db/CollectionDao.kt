@@ -46,6 +46,12 @@ interface CollectionDao {
     @Query("DELETE FROM tracks WHERE recordId IN (:recordIds)")
     suspend fun deleteTracksFor(recordIds: List<Long>)
 
+    @Transaction
+    suspend fun replaceTracks(recordId: Long, tracks: List<TrackEntity>) {
+        deleteTracksFor(listOf(recordId))
+        insertTracks(tracks)
+    }
+
     /**
      * Replaces the record set, keeping tracks of records that survive the sync. Tracklists are
      * fetched lazily per release (they are absent from the collection endpoint), so dropping them

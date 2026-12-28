@@ -250,11 +250,18 @@ private fun TrackRow(track: Track, selected: Boolean, onToggle: () -> Unit) {
                 style = TextStyle(fontFamily = VsMono, fontSize = 11.5.sp, color = if (selected) VsAccent else VsMuted),
                 modifier = Modifier.width(26.dp),
             )
-            Text(
-                text = track.title,
-                style = TextStyle(fontFamily = Inter, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp, letterSpacing = (-0.01).em, color = VsFg),
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = track.title,
+                    style = TextStyle(fontFamily = Inter, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp, letterSpacing = (-0.01).em, color = VsFg),
+                )
+                if (track.artist != null) {
+                    Text(
+                        text = track.artist,
+                        style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp, color = VsMuted),
+                    )
+                }
+            }
             Spacer(Modifier.width(14.dp))
             Box(
                 modifier = Modifier

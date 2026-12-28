@@ -44,4 +44,7 @@ data class DiscogsTrack(
     val position: String? = null,
     val title: String? = null,
     @SerializedName("type_") val type: String? = null,
+    // Nullable on purpose: Gson leaves absent lists null, whatever the default says.
+    val artists: List<DiscogsArtist>? = null,
+    @SerializedName("sub_tracks") val subTracks: List<DiscogsTrack>? = null,
 )

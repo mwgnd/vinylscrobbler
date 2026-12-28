@@ -4,6 +4,7 @@ import dev.lsy.vinylscrobbler.data.db.ScrobbleDao
 import dev.lsy.vinylscrobbler.data.db.ScrobbleEntity
 import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmClient
+import dev.lsy.vinylscrobbler.data.remote.lastfm.ScrobbleTrack
 import dev.lsy.vinylscrobbler.domain.model.Scrobble
 import dev.lsy.vinylscrobbler.domain.model.Track
 import dev.lsy.vinylscrobbler.data.log.ActivityLog
@@ -39,12 +40,12 @@ class ScrobbleRepository(
             } else {
                 val sessionKey = settings.lastFmSessionKey.first()
                     ?: error(pick(CurrentLang.value, "Kein Last.fm-Session-Key hinterlegt.", "No Last.fm session key stored."))
-                lastFm.scrobble(artist, album, tracks.map { it.title }, sessionKey)
+                lastFm.scrobble(artist, album, tracks.map { ScrobbleTrack(it.title, it.artist) }, sessionKey)
             }
             val now = System.currentTimeMillis()
             val entities = tracks.mapIndexed { index, track ->
                 ScrobbleEntity(
-                    artist = artist,
+                    artist = track.artist ?: artist,
                     track = track.title,
                     timestamp = now - index * 1000L,
                 )

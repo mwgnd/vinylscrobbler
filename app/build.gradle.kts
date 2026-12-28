@@ -121,4 +121,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Runs the Room migrations on the JVM, against the schemas exported to app/schemas.
+    testImplementation(libs.sqlite.jdbc)
 }

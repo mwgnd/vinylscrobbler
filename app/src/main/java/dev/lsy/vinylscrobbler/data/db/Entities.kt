@@ -1,5 +1,6 @@
 package dev.lsy.vinylscrobbler.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -23,6 +24,9 @@ data class TrackEntity(
     val position: String,
     val title: String,
     val sortIndex: Int,
+    val artist: String? = null,
+    /** Cached by a version that dropped tracks and artists; replaced the next time it is opened. */
+    @ColumnInfo(defaultValue = "0") val outdated: Boolean = false,
 )
 
 @Entity(tableName = "scrobbles")
