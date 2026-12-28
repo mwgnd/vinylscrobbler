@@ -49,6 +49,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val WITHOUT_DISCOGS = booleanPreferencesKey("without_discogs")
         val TRIAL_START_MILLIS = longPreferencesKey("trial_start_millis")
         val ENTITLEMENT_SKU = stringPreferencesKey("entitlement_sku")
+        val LAST_SEEN_VERSION = intPreferencesKey("last_seen_version")
         val LAST_SYNC_MILLIS = longPreferencesKey("last_sync_millis")
     }
 
@@ -216,17 +217,24 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun setOwnedSku(sku: String) = store.edit { it[Keys.ENTITLEMENT_SKU] = sku }
 
+    /** The version whose release notes were seen last, null until the first start that keeps track. */
+    val lastSeenVersion: Flow<Int?> = store.data.map { it[Keys.LAST_SEEN_VERSION] }
+
+    suspend fun setLastSeenVersion(versionCode: Int) = store.edit { it[Keys.LAST_SEEN_VERSION] = versionCode }
+
     suspend fun setLastSync(millis: Long) = store.edit { it[Keys.LAST_SYNC_MILLIS] = millis }
 
     suspend fun resetAll() {
         val keepTrial = store.data.first()[Keys.TRIAL_START_MILLIS]
         val keepSku = store.data.first()[Keys.ENTITLEMENT_SKU]
+        val keepSeen = lastSeenVersion.first()
         // Someone who opted out of the statistics did not ask to be counted again.
         val keepStatsOff = !anonymousStats.first()
         store.edit { p ->
             p.clear()
             if (keepTrial != null) p[Keys.TRIAL_START_MILLIS] = keepTrial
             if (!keepSku.isNullOrEmpty()) p[Keys.ENTITLEMENT_SKU] = keepSku
+            if (keepSeen != null) p[Keys.LAST_SEEN_VERSION] = keepSeen
             if (keepStatsOff) p[Keys.PREF_ANONYMOUS_STATS] = false
         }
     }

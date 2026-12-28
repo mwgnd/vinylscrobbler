@@ -6,7 +6,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.lsy.vinylscrobbler.data.news.ReleaseNotes
 import dev.lsy.vinylscrobbler.domain.model.HitKind
+import dev.lsy.vinylscrobbler.ui.components.WhatsNewDialog
 import dev.lsy.vinylscrobbler.ui.screens.CollectionScreen
 import dev.lsy.vinylscrobbler.ui.screens.ActivityLogScreen
 import dev.lsy.vinylscrobbler.ui.screens.ConnectScreen
@@ -17,7 +19,7 @@ import dev.lsy.vinylscrobbler.ui.screens.TracklistOrigin
 import dev.lsy.vinylscrobbler.ui.screens.TracklistScreen
 
 @Composable
-fun AppNavHost(startDestination: String) {
+fun AppNavHost(startDestination: String, news: List<ReleaseNotes> = emptyList(), onNewsSeen: () -> Unit = {}) {
     val navController = rememberNavController()
 
     NavHost(navController = navController, startDestination = startDestination) {
@@ -104,5 +106,16 @@ fun AppNavHost(startDestination: String) {
         composable(Routes.LOG) {
             ActivityLogScreen(onBack = { navController.popBackStack() })
         }
+    }
+
+    if (news.isNotEmpty()) {
+        WhatsNewDialog(
+            releases = news,
+            onDismiss = onNewsSeen,
+            onOpenSettings = {
+                onNewsSeen()
+                navController.navigate(Routes.SETTINGS)
+            },
+        )
     }
 }

@@ -27,6 +27,8 @@ import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.data.Config
 import dev.lsy.vinylscrobbler.data.auth.AuthScheme
 import dev.lsy.vinylscrobbler.data.entitlement.Entitlement
+import dev.lsy.vinylscrobbler.data.news.ReleaseNotes
+import dev.lsy.vinylscrobbler.data.news.unseenReleases
 import dev.lsy.vinylscrobbler.i18n.Lang
 import dev.lsy.vinylscrobbler.i18n.LanguagePref
 import dev.lsy.vinylscrobbler.i18n.LocalLang
@@ -44,6 +46,7 @@ private data class Startup(
     val startDestination: String,
     val trialStart: Long,
     val ownedSku: String,
+    val news: List<ReleaseNotes>,
 )
 
 class MainActivity : ComponentActivity() {
@@ -53,6 +56,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // A sign-in coming back from the browser is not the moment for release notes.
+        val signingIn = intent?.data != null
 
         // Nothing is purchasable in-app while the paywall is off, so skip the Play Billing
         // connection entirely rather than binding the service on every launch.
@@ -73,6 +79,7 @@ class MainActivity : ComponentActivity() {
                         startDestination = startRoute(discogs != null, lastFm != null, demo, withoutDiscogs),
                         trialStart = locator.settings.trialStartMillis.first(),
                         ownedSku = locator.settings.ownedSku.first(),
+                        news = if (signingIn) emptyList() else unseenNews(),
                     )
                 }
             }
@@ -119,7 +126,14 @@ class MainActivity : ComponentActivity() {
                             if (resolved == null) {
                                 // Still reading prefs — the themed background is already correct.
                             } else if (unlocked) {
-                                AppNavHost(startDestination = resolved.startDestination)
+                                AppNavHost(
+                                    startDestination = resolved.startDestination,
+                                    news = resolved.news,
+                                    onNewsSeen = {
+                                        startup = resolved.copy(news = emptyList())
+                                        scope.launch { locator.settings.setLastSeenVersion(BuildConfig.VERSION_CODE) }
+                                    },
+                                )
                             } else {
                                 PaywallScreen(
                                     trialActive = Entitlement.trialActive(trialStart, now),
@@ -144,6 +158,18 @@ class MainActivity : ComponentActivity() {
         }
 
         handleAuthIntent(intent)
+    }
+
+    /** Release notes the user has not seen. With nothing to show, this version counts as seen right away. */
+    private suspend fun unseenNews(): List<ReleaseNotes> {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        val news = unseenReleases(
+            lastSeen = locator.settings.lastSeenVersion.first(),
+            updated = info.firstInstallTime != info.lastUpdateTime,
+            current = BuildConfig.VERSION_CODE,
+        )
+        if (news.isEmpty()) locator.settings.setLastSeenVersion(BuildConfig.VERSION_CODE)
+        return news
     }
 
     override fun onNewIntent(intent: Intent) {

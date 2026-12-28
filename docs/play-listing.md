@@ -12,31 +12,44 @@ on which accounts are needed (Last.fm yes, Discogs optional), which doubles as a
 ### App-Name
 VinylScrobbler
 
-### Kurzbeschreibung (62 / 80)
+### Kurzbeschreibung (72 / 80)
 ```
-Platte auflegen, antippen, scrobbeln — Discogs trifft Last.fm.
+Scrobble deine Schallplatten zu Last.fm, mit oder ohne Discogs-Sammlung.
 ```
 
 ### Vollbeschreibung
 ```
-Dein Plattenregal und dein Last.fm-Profil, endlich verbunden. Discogs einmal koppeln, Last.fm einmal koppeln — ab dann scrobbelst du jede Platte in Sekunden.
+Du hörst Schallplatten und willst sie in deinem Last.fm-Profil sehen? In VinylScrobbler wählst du die Platte aus, tippst die Tracks an und scrobbelst sie.
 
-SO LÄUFT'S
-Cover antippen → Tracks wählen → scrobbeln. Einzeln, seitenweise oder die ganze Platte auf einmal.
+SO GEHT'S
+1. Verbinde Last.fm und, wenn du magst, Discogs.
+2. Öffne eine Platte aus deiner Sammlung oder such sie.
+3. Wähle einzelne Tracks, eine Seite oder die ganze Platte und scrobble sie.
 
-DRIN IST
-• Komplette Discogs-Sammlung mit Covern, per Tap synchronisiert
-• Blitzschnelle Suche über Alben & Künstler
-• Kein Discogs-Konto? Platte suchen und direkt scrobbeln
-• Trackliste nach Seiten (A/B) sortiert
-• Erfolgsmeldung direkt nach dem Scrobbeln
+WAS DIE APP KANN
+• Lädt deine Discogs-Sammlung mit Covern und zeigt sie auch offline
+• Findet Platten bei Discogs, auch wenn du dort kein Konto hast
+• Zeigt die Trackliste nach Plattenseiten
+• Scrobbelt bei Samplern jeden Track unter seinem eigenen Künstler
+• Deutsch und Englisch, helles und dunkles Design
 
 FAIR & PRIVAT
-Kostenlos, werbefrei, spricht direkt mit Discogs und Last.fm — keine eigenen Server, keine Zwischenstation. Von einem Vinyl-Fan für Vinyl-Fans. Wer mag, unterstützt auf Ko-fi.
+Die App ist kostenlos und ohne Werbung. Sie scrobbelt direkt zu Last.fm, dein Passwort sieht sie nie. Eine anonyme Statistik zählt pro Woche, welche Tracks gescrobbelt werden. Gespeichert werden nur Künstler, Album und Track, keine personenbezogenen Daten und keine IP-Adresse. Abschalten kannst du das in den Einstellungen.
 
-Voraussetzung: ein Last.fm-Konto. Ein Discogs-Konto bringt deine Sammlung mit, ist aber kein Muss. Ganz ohne Konto kannst du die Demo-Sammlung ansehen.
+Der Quellcode ist offen. Wer mag, spendet über Ko-fi.
 
-Auflegen, antippen, scrobbeln.
+Du brauchst ein Last.fm-Konto. Ohne Konto kannst du dir die Demo-Sammlung ansehen.
+
+VinylScrobbler ist ein privates Projekt und gehört nicht zu Discogs oder Last.fm.
+```
+
+### Was ist neu
+```
+Neu: Du kannst Platten jetzt suchen und scrobbeln, auch ohne Discogs-Konto.
+Neu: Die App zählt pro Woche mit, welche Tracks gescrobbelt werden. Gespeichert werden nur Künstler, Album und Track, keine personenbezogenen Daten und keine IP-Adresse. Die anonyme Statistik kannst du in den Einstellungen abschalten.
+Behoben: Bei Samplern wird jeder Track unter seinem eigenen Künstler gescrobbelt.
+Behoben: Tracks fehlten oder waren falsch sortiert.
+Behoben: „Alle Daten zurücksetzen“ löscht jetzt alles.
 ```
 
 ---
@@ -46,29 +59,42 @@ Auflegen, antippen, scrobbeln.
 ### App name
 VinylScrobbler
 
-### Short description (55 / 80)
+### Short description (77 / 80)
 ```
-Drop the needle, tap, scrobble — Discogs meets Last.fm.
+Scrobble your vinyl records to Last.fm, with or without a Discogs collection.
 ```
 
 ### Full description
 ```
-Your record shelf and your Last.fm profile, finally connected. Link Discogs once, link Last.fm once — from then on you scrobble every record you play in seconds.
+You listen to vinyl and want it to show up in your Last.fm profile? In VinylScrobbler you pick the record, tap the tracks and scrobble them.
 
 HOW IT WORKS
-Tap a cover → pick your tracks → scrobble. One track, a whole side or the entire record at once.
+1. Connect Last.fm and, if you like, Discogs.
+2. Open a record from your collection or look it up.
+3. Pick single tracks, one side or the whole record and scrobble them.
 
-WHAT'S INSIDE
-• Your full Discogs collection with covers, synced with a tap
-• Lightning-fast search across albums & artists
-• No Discogs account? Look the record up and scrobble it right away
-• Tracklist grouped by sides (A/B)
-• Instant confirmation right after scrobbling
+WHAT THE APP DOES
+• Loads your Discogs collection with covers and shows it offline too
+• Finds records on Discogs, even if you have no account there
+• Shows the tracklist by record side
+• On compilations, scrobbles each track under its own artist
+• German and English, light and dark theme
 
 FAIR & PRIVATE
-Free, ad-free, and talks straight to Discogs and Last.fm — no servers of mine in between. Built by a vinyl fan for vinyl fans. Support it on Ko-fi if you like.
+The app is free and has no ads. It scrobbles straight to Last.fm and never sees your password. An anonymous statistic counts per week which tracks are scrobbled. It stores only artist, album and track, no personal data and no IP address. You can turn it off in the settings.
 
-You'll need a Last.fm account. A Discogs account brings in your collection, but it's optional. With no account at all, you can browse the demo collection.
+The source code is open. If you like the app, you can donate on Ko-fi.
 
-Drop the needle, tap, scrobble.
+You need a Last.fm account. Without one you can browse the demo collection.
+
+VinylScrobbler is a private project and is not affiliated with Discogs or Last.fm.
+```
+
+### What's new
+```
+New: You can now look up and scrobble records, even without a Discogs account.
+New: The app keeps a weekly count of which tracks are scrobbled. It stores only artist, album and track, no personal data and no IP address. You can turn the anonymous statistics off in the settings.
+Fixed: On compilations, each track is scrobbled under its own artist.
+Fixed: Some tracklists had tracks missing or in the wrong order.
+Fixed: "Reset all data" now deletes everything.
 ```
