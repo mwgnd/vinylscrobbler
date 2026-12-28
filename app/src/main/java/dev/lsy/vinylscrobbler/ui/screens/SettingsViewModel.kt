@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.lsy.vinylscrobbler.ThemeMode
 import dev.lsy.vinylscrobbler.data.auth.AuthCoordinator
 import dev.lsy.vinylscrobbler.data.auth.AuthStart
+import dev.lsy.vinylscrobbler.data.log.ActivityLog
 import dev.lsy.vinylscrobbler.data.repository.AccountsRepository
 import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
 import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
@@ -267,7 +268,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             settings.resetAll()
             settings.clearCache()
+            collection.clear()
             scrobbleRepository.clearHistory()
+            ActivityLog.clear()
             _state.update { it.copy(wipeArmed = false, cacheBytes = 0L) }
             _wiped.emit(Unit)
         }

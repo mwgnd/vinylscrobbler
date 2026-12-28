@@ -680,7 +680,7 @@ private fun DangerCard(state: SettingsUiState, onWipe: () -> Unit) {
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                tr("Trennt beide Konten und löscht Scrobble-Verlauf, Cover-Cache und Einstellungen auf diesem Gerät.", "Disconnects both accounts and deletes scrobble history, cover cache and settings on this device."),
+                tr("Trennt beide Konten und löscht auf diesem Gerät Sammlung, Scrobble-Verlauf, Protokoll, Cover-Cache und Einstellungen.", "Disconnects both accounts. On this device it deletes the collection, scrobble history, activity log, cover cache and settings."),
                 style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 18.sp, color = VsMuted),
             )
             Spacer(Modifier.height(12.dp))
