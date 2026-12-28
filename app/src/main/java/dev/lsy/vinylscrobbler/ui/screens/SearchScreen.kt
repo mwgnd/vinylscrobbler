@@ -77,7 +77,7 @@ fun SearchScreen(
 
             is SearchPhase.Failed -> CenteredMessage(
                 text = when (phase.failure) {
-                    SearchFailure.RATE_LIMIT -> tr("Discogs braucht kurz Pause. Versuch es gleich noch einmal.", "Discogs needs a short break. Try again in a moment.")
+                    SearchFailure.RATE_LIMIT -> tr("Gerade kommen zu viele Anfragen bei Discogs an. Versuch es in einer Minute noch einmal.", "Discogs is getting too many requests right now. Try again in a minute.")
                     SearchFailure.OTHER -> tr("Suche fehlgeschlagen. Prüfe deine Verbindung.", "Search failed. Check your connection.")
                 },
                 action = tr("Erneut versuchen", "Try again"),

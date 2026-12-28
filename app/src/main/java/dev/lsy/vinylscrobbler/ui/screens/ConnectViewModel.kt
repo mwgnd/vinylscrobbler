@@ -161,11 +161,11 @@ class ConnectViewModel(
             } else if (attempt == 1) {
                 delay(1100)
                 lastFmTransient.value = AccountUiState.Error(
-                    pick(lang.value, "Deine Last.fm-Sitzung ist abgelaufen — bitte erneut versuchen.", "Your Last.fm session expired — please try again."),
+                    pick(lang.value, "Deine Anmeldung bei Last.fm ist abgelaufen. Versuch es noch einmal.", "Your Last.fm sign-in expired. Please try again."),
                 )
             } else {
                 accounts.connectLastFm().onFailure { error ->
-                    lastFmTransient.value = AccountUiState.Error(error.message ?: pick(lang.value, "Autorisierung fehlgeschlagen", "Authorization failed"))
+                    lastFmTransient.value = AccountUiState.Error(error.message ?: pick(lang.value, "Die Anmeldung hat nicht geklappt.", "The sign-in failed."))
                 }
             }
         }
@@ -214,12 +214,12 @@ class ConnectViewModel(
     private fun connectedDiscogs(account: DiscogsAccount, lang: Lang) =
         AccountUiState.Connected(
             title = pick(lang, "Verbunden als @${account.username}", "Connected as @${account.username}"),
-            meta = pick(lang, "${account.recordCount} PLATTEN · SAMMLUNG SYNCHRONISIERT", "${account.recordCount} RECORDS · COLLECTION SYNCED"),
+            meta = pick(lang, "${account.recordCount} PLATTEN IN DEINER SAMMLUNG", "${account.recordCount} RECORDS IN YOUR COLLECTION"),
         )
 
     private fun connectedLastFm(account: LastFmAccount, lang: Lang) =
         AccountUiState.Connected(
-            title = pick(lang, "Scrobbling aktiv — @${account.username}", "Scrobbling active — @${account.username}"),
-            meta = pick(lang, "SESSION-KEY HINTERLEGT · 0 SCROBBLES HEUTE", "SESSION KEY STORED · 0 SCROBBLES TODAY"),
+            title = pick(lang, "Verbunden als @${account.username}", "Connected as @${account.username}"),
+            meta = pick(lang, "BEREIT ZUM SCROBBELN", "READY TO SCROBBLE"),
         )
 }

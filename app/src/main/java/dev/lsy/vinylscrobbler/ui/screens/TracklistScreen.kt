@@ -53,7 +53,6 @@ import dev.lsy.vinylscrobbler.domain.model.Track
 import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.AnimatedCheck
 import dev.lsy.vinylscrobbler.ui.components.CoverArt
-import dev.lsy.vinylscrobbler.ui.components.MetaChip
 import dev.lsy.vinylscrobbler.ui.components.MiniCover
 import dev.lsy.vinylscrobbler.ui.components.VsButton
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
@@ -69,7 +68,6 @@ import dev.lsy.vinylscrobbler.ui.theme.VsBg
 import dev.lsy.vinylscrobbler.ui.theme.VsBorder
 import dev.lsy.vinylscrobbler.ui.theme.VsEasing
 import dev.lsy.vinylscrobbler.ui.theme.VsFg
-import dev.lsy.vinylscrobbler.ui.theme.VsFg2
 import dev.lsy.vinylscrobbler.ui.theme.VsMono
 import dev.lsy.vinylscrobbler.ui.theme.VsMuted
 import dev.lsy.vinylscrobbler.ui.theme.VsSurface
@@ -127,9 +125,10 @@ fun TracklistScreen(
                             Spacer(Modifier.height(4.dp))
                             Text(record.artist.uppercase(), style = TextStyle(fontFamily = VsMono, fontSize = 11.sp, letterSpacing = 0.06.em, color = VsMuted))
                             Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                                MetaChip("${record.trackCount} TRACKS")
-                                if (!record.format.isNullOrBlank()) MetaChip(record.format)
+                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                val meta = TextStyle(fontFamily = VsMono, fontSize = 11.sp, letterSpacing = 0.06.em, color = VsMuted)
+                                Text("${record.trackCount} TRACKS", style = meta)
+                                if (!record.format.isNullOrBlank()) Text(record.format, style = meta)
                             }
                         }
                     }
@@ -145,13 +144,8 @@ fun TracklistScreen(
                 } else if (record != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End,
                     ) {
-                        Text(
-                            text = if (state.allSelected) tr("Ganze Platte gewählt", "Full record selected") else tr("Ganze Platte auswählen", "Select full record"),
-                            style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = VsFg2),
-                        )
                         Surface(onClick = viewModel::toggleAll, color = Color.Transparent, shape = RoundedCornerShape(8.dp)) {
                             Text(
                                 text = if (state.allSelected) tr("Auswahl aufheben", "Clear selection") else tr("Alle wählen", "Select all"),
@@ -186,7 +180,7 @@ fun TracklistScreen(
             ScrobbleBar(state = state, onScrobble = viewModel::scrobble)
         }
 
-        ScrobbleOverlay(visible = state.showOverlay, count = state.overlayCount)
+        ScrobbleOverlay(visible = state.showOverlay, count = state.overlayCount, demo = state.overlayDemo)
     }
 }
 
@@ -204,7 +198,7 @@ private fun TracklistAppBar(onBack: () -> Unit, onOpenSettings: () -> Unit) {
                 Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = VsFg, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.weight(1f))
-            VsIconButton(onClick = onOpenSettings, bordered = false, size = 46.dp, contentDescription = "Einstellungen öffnen") {
+            VsIconButton(onClick = onOpenSettings, bordered = false, size = 46.dp, contentDescription = tr("Einstellungen öffnen", "Open settings")) {
                 Icon(Icons.Rounded.Settings, contentDescription = null, tint = VsFg, modifier = Modifier.size(22.dp))
             }
         }
@@ -219,7 +213,7 @@ private fun TracksMissing(limitReached: Boolean, onRetry: () -> Unit) {
     ) {
         Text(
             text = if (limitReached) {
-                tr("Discogs braucht kurz Pause. Versuch es gleich noch einmal.", "Discogs needs a short break. Try again in a moment.")
+                tr("Gerade kommen zu viele Anfragen bei Discogs an. Versuch es in einer Minute noch einmal.", "Discogs is getting too many requests right now. Try again in a minute.")
             } else {
                 tr("Keine Trackliste gefunden", "No tracklist found")
             },
@@ -340,22 +334,17 @@ private fun ScrobbleBar(state: TracklistUiState, onScrobble: () -> Unit) {
                     text = if (state.selectedCount > 0) tr("${state.selectedCount} von ${state.totalTracks} ausgewählt", "${state.selectedCount} of ${state.totalTracks} selected") else tr("Nichts ausgewählt", "Nothing selected"),
                     style = TextStyle(fontFamily = Inter, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em, color = VsFg),
                 )
-                Spacer(Modifier.height(3.dp))
-                val subText: String
-                val subColor: Color
                 val error = state.error
-                when {
-                    error != null -> { subText = error.uppercase(); subColor = VsDanger }
-                    state.lastScrobbled -> { subText = tr("● ZULETZT GESCROBBELT · GERADE EBEN", "● JUST SCROBBLED · JUST NOW"); subColor = VsSuccess }
-                    state.selectedCount > 0 -> { subText = tr("SCROBBLE BEREIT", "READY TO SCROBBLE"); subColor = VsMuted }
-                    else -> { subText = tr("TRACKS ANTIPPEN ZUM AUSWÄHLEN", "TAP TRACKS TO SELECT"); subColor = VsMuted }
+                val note = error?.uppercase() ?: if (state.lastScrobbled) tr("● GERADE GESCROBBELT", "● JUST SCROBBLED") else null
+                if (note != null) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        note,
+                        style = TextStyle(fontFamily = VsMono, fontSize = 10.sp, letterSpacing = 0.08.em, color = if (error != null) VsDanger else VsSuccess),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text(
-                    subText,
-                    style = TextStyle(fontFamily = VsMono, fontSize = 10.sp, letterSpacing = 0.08.em, color = subColor),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
             Spacer(Modifier.width(14.dp))
             ScrobbleButton(count = state.selectedCount, busy = state.busy, onClick = onScrobble)
@@ -395,7 +384,7 @@ private fun ScrobbleButton(count: Int, busy: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ScrobbleOverlay(visible: Boolean, count: Int) {
+private fun ScrobbleOverlay(visible: Boolean, count: Int, demo: Boolean) {
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(vsTween(Motion.Base)),
@@ -428,7 +417,11 @@ private fun ScrobbleOverlay(visible: Boolean, count: Int) {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = tr("${count} ${if (count == 1) "TRACK" else "TRACKS"} AN LAST.FM GESENDET", "${count} ${if (count == 1) "TRACK" else "TRACKS"} SENT TO LAST.FM"),
+                        text = if (demo) {
+                            tr("DEMO · NICHTS AN LAST.FM GESENDET", "DEMO · NOTHING SENT TO LAST.FM")
+                        } else {
+                            tr("${count} ${if (count == 1) "TRACK" else "TRACKS"} AN LAST.FM GESENDET", "${count} ${if (count == 1) "TRACK" else "TRACKS"} SENT TO LAST.FM")
+                        },
                         style = TextStyle(fontFamily = VsMono, fontSize = 11.sp, letterSpacing = 0.1.em, color = VsMuted),
                         textAlign = TextAlign.Center,
                     )

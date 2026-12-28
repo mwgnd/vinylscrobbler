@@ -96,7 +96,7 @@ class AuthCoordinator(
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
-            AuthStart.Failed(t.message ?: pick(lang, "Discogs-Request-Token fehlgeschlagen", "Discogs request token failed"))
+            AuthStart.Failed(t.message ?: pick(lang, "Die Anmeldung bei Discogs hat nicht geklappt.", "The Discogs sign-in failed."))
         }
     }
 
@@ -115,7 +115,7 @@ class AuthCoordinator(
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
-            AuthStart.Failed(t.message ?: pick(lang, "Last.fm-Token fehlgeschlagen", "Last.fm token failed"))
+            AuthStart.Failed(t.message ?: pick(lang, "Die Anmeldung bei Last.fm hat nicht geklappt.", "The Last.fm sign-in failed."))
         }
     }
 
@@ -137,7 +137,7 @@ class AuthCoordinator(
         discogsBrowserOpen = false
         if (verifier.isNullOrBlank()) {
             settings.clearDiscogsRequestToken()
-            _discogsError.emit(pick(lang, "Discogs-Autorisierung abgebrochen.", "Discogs authorization cancelled."))
+            _discogsError.emit(pick(lang, "Du hast die Anmeldung bei Discogs abgebrochen.", "You cancelled the Discogs sign-in."))
             return
         }
         if (!hasDiscogs) {
@@ -149,7 +149,7 @@ class AuthCoordinator(
         val api = discogsApi!!
         val stored = settings.getDiscogsRequestToken()
         if (stored == null) {
-            _discogsError.emit(pick(lang, "Auth-Session abgelaufen — bitte erneut versuchen.", "Auth session expired — please try again."))
+            _discogsError.emit(pick(lang, "Die Anmeldung ist abgelaufen. Versuch es noch einmal.", "The sign-in expired. Please try again."))
             return
         }
         val (rtToken, rtSecret) = stored
@@ -158,7 +158,7 @@ class AuthCoordinator(
         // deliberately kept: a foreign callback must not be able to cancel a legitimate in-flight
         // authorization, which can still complete afterwards.
         if (rtFromCallback != null && rtFromCallback != rtToken) {
-            _discogsError.emit(pick(lang, "Ungültige Discogs-Rückmeldung — ignoriert.", "Invalid Discogs callback — ignored."))
+            _discogsError.emit(pick(lang, "Die Antwort von Discogs passt nicht zu dieser Anmeldung und wurde ignoriert.", "The answer from Discogs does not match this sign-in and was ignored."))
             return
         }
         try {
@@ -177,7 +177,7 @@ class AuthCoordinator(
             throw c
         } catch (t: Throwable) {
             settings.clearDiscogsRequestToken()
-            _discogsError.emit(t.message ?: pick(lang, "Discogs-Authentifizierung fehlgeschlagen", "Discogs authentication failed"))
+            _discogsError.emit(t.message ?: pick(lang, "Die Anmeldung bei Discogs hat nicht geklappt.", "The Discogs sign-in failed."))
         }
     }
 
@@ -217,7 +217,7 @@ class AuthCoordinator(
                         lastFmBrowserOpen = false
                         _lastFmError.emit(
                             failure.message ?: t.message
-                                ?: pick(lang, "Last.fm-Autorisierung fehlgeschlagen", "Last.fm authorization failed"),
+                                ?: pick(lang, "Die Anmeldung bei Last.fm hat nicht geklappt.", "The Last.fm sign-in failed."),
                         )
                         return@launch
                     }
@@ -226,7 +226,7 @@ class AuthCoordinator(
             }
             settings.clearLastFmRequestToken()
             lastFmBrowserOpen = false
-            _lastFmError.emit(pick(lang, "Zeitüberschreitung — bitte erneut versuchen.", "Timed out — please try again."))
+            _lastFmError.emit(pick(lang, "Die Freigabe bei Last.fm hat zu lange gedauert. Versuch es noch einmal.", "The approval at Last.fm took too long. Please try again."))
         }
     }
 

@@ -105,13 +105,13 @@ fun RecordGridSkeleton() {
 
 /** The small line above the grid: number of records on the left, where they come from on the right. */
 @Composable
-fun RecordInfoLine(count: String, source: String) {
+fun RecordInfoLine(count: String, source: String? = null) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(count, style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, color = VsMuted))
-        Text(source, style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, color = VsMuted))
+        if (source != null) Text(source, style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, color = VsMuted))
     }
 }
 
@@ -154,7 +154,7 @@ fun RecordSearchField(query: String, onQueryChange: (String) -> Unit) {
                     modifier = Modifier.size(26.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Suche leeren", tint = VsFg, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Rounded.Close, contentDescription = tr("Suche leeren", "Clear search"), tint = VsFg, modifier = Modifier.size(14.dp))
                     }
                 }
             }

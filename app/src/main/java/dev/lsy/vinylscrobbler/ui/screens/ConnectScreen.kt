@@ -48,10 +48,8 @@ import dev.lsy.vinylscrobbler.ui.components.ServiceMark
 import dev.lsy.vinylscrobbler.ui.components.VinylDisc
 import dev.lsy.vinylscrobbler.ui.components.VsButton
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
-import dev.lsy.vinylscrobbler.ui.components.dashedBorder
 import dev.lsy.vinylscrobbler.ui.theme.Inter
 import dev.lsy.vinylscrobbler.ui.theme.RadiusMd
-import dev.lsy.vinylscrobbler.ui.theme.RadiusSm
 import dev.lsy.vinylscrobbler.ui.theme.ShapeMd
 import dev.lsy.vinylscrobbler.ui.theme.ShapePill
 import dev.lsy.vinylscrobbler.ui.theme.ShapeSm
@@ -105,7 +103,7 @@ fun ConnectScreen(
                 role = tr("Sammlung & Cover laden", "Collection & covers"),
                 state = state.discogs,
                 connectLabel = tr("Mit Discogs verbinden", "Connect with Discogs"),
-                connectingLabel = tr("Autorisiere via OAuth …", "Authorizing via OAuth …"),
+                connectingLabel = tr("Warte auf Discogs …", "Waiting for Discogs …"),
                 onConnect = viewModel::connectDiscogs,
                 onCancel = viewModel::cancelDiscogs,
                 withoutAccount = state.withoutDiscogs,
@@ -118,7 +116,7 @@ fun ConnectScreen(
                 role = tr("Scrobbles senden", "Send scrobbles"),
                 state = state.lastFm,
                 connectLabel = tr("Mit Last.fm verbinden", "Connect with Last.fm"),
-                connectingLabel = tr("Handshake mit Last.fm …", "Handshake with Last.fm …"),
+                connectingLabel = tr("Warte auf Last.fm …", "Waiting for Last.fm …"),
                 onConnect = viewModel::connectLastFm,
                 onCancel = viewModel::cancelLastFm,
             )
@@ -155,7 +153,7 @@ private fun ConnectAppBar(
                 style = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg),
             )
             Spacer(Modifier.weight(1f))
-            VsIconButton(onClick = onOpenSettings, contentDescription = "Einstellungen öffnen") {
+            VsIconButton(onClick = onOpenSettings, contentDescription = tr("Einstellungen öffnen", "Open settings")) {
                 Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(19.dp))
             }
         }
@@ -196,7 +194,7 @@ private fun Hero() {
         Spacer(Modifier.width(18.dp))
         Column {
             Text(
-                text = tr("Verbinde deine Quellen", "Connect your sources"),
+                text = tr("Verbinde deine Konten", "Connect your accounts"),
                 style = MaterialTheme.typography.displaySmall,
                 color = VsFg,
             )
@@ -227,6 +225,8 @@ private fun ConnectAccountCard(
 ) {
     val done = state is AccountUiState.Connected
     val skipped = withoutAccount && state is AccountUiState.Disconnected
+    val undecided = state is AccountUiState.Disconnected || state is AccountUiState.Error
+    val endsWithLink = skipped || (onUseWithoutAccount != null && undecided)
     val borderColor = if (done) VsSuccess.copy(alpha = 0.45f) else VsBorder
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -235,26 +235,21 @@ private fun ConnectAccountCard(
         border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
         shadowElevation = 0.dp,
     ) {
-        Column(Modifier.padding(18.dp)) {
+        // A link brings room of its own for the finger, which would double the space below it.
+        Column(Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = if (endsWithLink) 6.dp else 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ServiceMark(kind, size = 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, style = TextStyle(fontFamily = Inter, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = VsFg))
-                    Text(if (skipped) tr("Du suchst deine Platten selbst", "You look up your records yourself") else role, style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
-                }
-                if (skipped) {
-                    dev.lsy.vinylscrobbler.ui.components.StatePill(tr("OHNE KONTO", "NO ACCOUNT"))
-                } else {
-                    AccountPill(state)
+                    Text(if (skipped) tr("Ohne Konto. Du suchst deine Platten selbst.", "No account. You look up your records yourself.") else role, style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(if (skipped) Space.s1 else 12.dp))
             if (skipped) {
                 CardLink(tr("Doch mit Discogs verbinden", "Connect Discogs after all"), onClick = onConnect)
             } else {
                 AccountBody(state, connectLabel, connectingLabel, onConnect, onCancel)
-                val undecided = state is AccountUiState.Disconnected || state is AccountUiState.Error
                 if (onUseWithoutAccount != null && undecided) {
                     Spacer(Modifier.height(Space.s1))
                     CardLink(tr("Ohne Discogs-Konto nutzen", "Use without a Discogs account"), onClick = onUseWithoutAccount)
@@ -273,17 +268,6 @@ private fun CardLink(text: String, onClick: () -> Unit) {
             style = TextStyle(fontFamily = Inter, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = VsAccent, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
         )
     }
-}
-
-@Composable
-private fun AccountPill(state: AccountUiState) {
-    val (text, tone) = when (state) {
-        is AccountUiState.Disconnected -> tr("GETRENNT", "DISCONNECTED") to dev.lsy.vinylscrobbler.ui.components.PillTone.Neutral
-        is AccountUiState.Connecting -> tr("VERBINDE …", "CONNECTING …") to dev.lsy.vinylscrobbler.ui.components.PillTone.Neutral
-        is AccountUiState.Connected -> tr("● AKTIV", "● ACTIVE") to dev.lsy.vinylscrobbler.ui.components.PillTone.Success
-        is AccountUiState.Error -> tr("FEHLER", "ERROR") to dev.lsy.vinylscrobbler.ui.components.PillTone.Danger
-    }
-    dev.lsy.vinylscrobbler.ui.components.StatePill(text, tone)
 }
 
 @Composable
@@ -367,11 +351,9 @@ private fun AlertRow(message: String) {
 private fun KofiLink(onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .dashedBorder(color = VsKofi.copy(alpha = 0.45f), radius = RadiusSm),
+        modifier = Modifier.fillMaxWidth(),
         shape = ShapeSm,
-        color = VsKofi.copy(alpha = 0.05f),
+        color = Color.Transparent,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -381,7 +363,7 @@ private fun KofiLink(onClick: () -> Unit) {
             Icon(Icons.Rounded.Favorite, contentDescription = null, tint = VsKofi, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(Space.s2))
             Text(
-                text = tr("Kostenlos & werbefrei — unterstütze das Projekt auf Ko-fi", "Free & ad-free — support the project on Ko-fi"),
+                text = tr("Kostenlos und werbefrei. Spenden über Ko-fi.", "Free and without ads. You can donate on Ko-fi."),
                 style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 17.sp, color = VsFg2),
             )
         }
@@ -417,7 +399,7 @@ private fun ConnectActionBar(
             Text(
                 text = when {
                     enabled && state.toSearch -> tr("Bereit. Welche Platte liegt auf?", "Ready. What's on the turntable?")
-                    enabled -> tr("Bereit — deine Sammlung wartet", "Ready — your collection is waiting")
+                    enabled -> tr("Beide Konten sind verbunden", "Both accounts are connected")
                     state.toSearch || state.discogs is AccountUiState.Connected -> tr("Verbinde noch Last.fm", "Connect Last.fm to continue")
                     state.lastFm is AccountUiState.Connected -> tr("Wähle noch, ob mit oder ohne Discogs", "Choose with or without Discogs to continue")
                     else -> tr("Verbinde Last.fm und wähle, ob mit oder ohne Discogs", "Connect Last.fm and choose with or without Discogs")
@@ -452,7 +434,7 @@ private fun DemoLink(onClick: () -> Unit, enabled: Boolean) {
             Icon(Icons.Rounded.PlayCircleOutline, contentDescription = null, tint = VsFg2, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(Space.s2))
             Text(
-                text = tr("Erst umsehen — Demo-Sammlung öffnen", "Just looking — open the demo collection"),
+                text = tr("Demo-Sammlung ansehen", "Browse the demo collection"),
                 style = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = VsFg2),
             )
         }

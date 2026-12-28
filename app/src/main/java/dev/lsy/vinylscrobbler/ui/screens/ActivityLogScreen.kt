@@ -41,7 +41,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.data.log.ActivityLog
 import dev.lsy.vinylscrobbler.data.log.LogEntry
 import dev.lsy.vinylscrobbler.i18n.tr
-import dev.lsy.vinylscrobbler.ui.components.CountChip
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
 import dev.lsy.vinylscrobbler.ui.theme.Inter
 import dev.lsy.vinylscrobbler.ui.theme.Space
@@ -62,7 +61,7 @@ fun ActivityLogScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.fillMaxWidth(), color = VsBg.copy(alpha = 0.92f)) {
             Row(
-                modifier = Modifier.padding(start = 6.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 6.dp, end = Space.s4, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 VsIconButton(onClick = onBack, bordered = false, size = 46.dp, contentDescription = tr("Zurück", "Back")) {
@@ -73,8 +72,6 @@ fun ActivityLogScreen(onBack: () -> Unit) {
                     text = tr("Protokoll", "Activity log"),
                     style = TextStyle(fontFamily = Inter, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg),
                 )
-                Spacer(Modifier.width(8.dp))
-                CountChip("${entries.size}")
                 Spacer(Modifier.weight(1f))
                 VsIconButton(
                     onClick = { clipboard.setText(AnnotatedString(ActivityLog.snapshotText())) },
@@ -83,7 +80,7 @@ fun ActivityLogScreen(onBack: () -> Unit) {
                 ) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
-                Spacer(Modifier.width(2.dp))
+                Spacer(Modifier.width(Space.s2))
                 VsIconButton(
                     onClick = {
                         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -98,7 +95,7 @@ fun ActivityLogScreen(onBack: () -> Unit) {
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
-                Spacer(Modifier.width(2.dp))
+                Spacer(Modifier.width(Space.s2))
                 VsIconButton(
                     onClick = ActivityLog::clear,
                     enabled = entries.isNotEmpty(),

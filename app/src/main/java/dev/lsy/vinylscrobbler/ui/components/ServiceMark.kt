@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -22,7 +23,6 @@ import dev.lsy.vinylscrobbler.ui.theme.VsKofi
 import dev.lsy.vinylscrobbler.ui.theme.VsKofiOn
 import dev.lsy.vinylscrobbler.ui.theme.VsLastFmMark
 import dev.lsy.vinylscrobbler.ui.theme.VsMono
-import dev.lsy.vinylscrobbler.ui.theme.VsSurface
 
 enum class ServiceKind { Discogs, LastFm, Kofi }
 
@@ -40,14 +40,14 @@ fun ServiceMark(kind: ServiceKind, modifier: Modifier = Modifier, size: Dp = 40.
         when (kind) {
             ServiceKind.Discogs -> Text(
                 text = "d.",
-                color = VsSurface,
+                color = Color.White,
                 fontSize = (size.value * 0.42f).sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = (-0.05).em,
             )
             ServiceKind.LastFm -> Text(
                 text = "fm",
-                color = VsSurface,
+                color = Color.White,
                 fontFamily = VsMono,
                 fontSize = (size.value * 0.30f).sp,
                 fontWeight = FontWeight.Bold,

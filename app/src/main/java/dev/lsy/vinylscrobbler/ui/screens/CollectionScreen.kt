@@ -32,9 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.i18n.tr
 import dev.lsy.vinylscrobbler.ui.components.CenteredMessage
-import dev.lsy.vinylscrobbler.ui.components.CountChip
 import dev.lsy.vinylscrobbler.ui.components.NoRecordsFound
-import dev.lsy.vinylscrobbler.ui.components.PillTone
 import dev.lsy.vinylscrobbler.ui.components.RecordGrid
 import dev.lsy.vinylscrobbler.ui.components.RecordGridSkeleton
 import dev.lsy.vinylscrobbler.ui.components.RecordInfoLine
@@ -61,7 +59,6 @@ fun CollectionScreen(
     // Above the keyboard, which would otherwise cover the last rows.
     Column(Modifier.fillMaxSize().imePadding()) {
         CollectionTopBlock(
-            totalCount = state.totalCount,
             demoMode = state.demoMode,
             query = state.query,
             refreshing = state.refreshing,
@@ -73,7 +70,6 @@ fun CollectionScreen(
         val count = state.filtered.size
         RecordInfoLine(
             count = if (count == 1) tr("1 PLATTE", "1 RECORD") else tr("$count PLATTEN", "$count RECORDS"),
-            source = tr("DISCOGS-SYNC", "DISCOGS SYNC"),
         )
 
         PullToRefreshBox(
@@ -106,7 +102,6 @@ fun CollectionScreen(
 
 @Composable
 private fun CollectionTopBlock(
-    totalCount: Int,
     demoMode: Boolean,
     query: String,
     refreshing: Boolean,
@@ -122,18 +117,14 @@ private fun CollectionTopBlock(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             VsWordmark(nameSize = 18.dp)
-            Spacer(Modifier.width(10.dp))
-            // Only ever one chip here: wordmark + two chips + both buttons overflow the bar on a
-            // 1080px screen. The record count is repeated in the result line below anyway.
             if (demoMode) {
-                StatePill(tr("DEMO", "DEMO"), PillTone.Neutral)
-            } else {
-                CountChip(if (totalCount == 1) tr("1 Platte", "1 record") else tr("$totalCount Platten", "$totalCount records"))
+                Spacer(Modifier.width(10.dp))
+                StatePill(tr("DEMO", "DEMO"))
             }
             Spacer(Modifier.weight(1f))
             RefreshButton(refreshing = refreshing, onRefresh = onRefresh)
             Spacer(Modifier.width(Space.s2))
-            VsIconButton(onClick = onOpenSettings, contentDescription = "Einstellungen öffnen") {
+            VsIconButton(onClick = onOpenSettings, contentDescription = tr("Einstellungen öffnen", "Open settings")) {
                 Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(19.dp))
             }
         }
@@ -151,7 +142,7 @@ private fun RefreshButton(refreshing: Boolean, onRefresh: () -> Unit) {
         animationSpec = infiniteRepeatable(animation = tween(800, easing = LinearEasing)),
         label = "refresh-angle",
     )
-    VsIconButton(onClick = onRefresh, contentDescription = "Sammlung neu laden") {
+    VsIconButton(onClick = onRefresh, contentDescription = tr("Sammlung neu laden", "Reload collection")) {
         Icon(
             Icons.Rounded.Refresh,
             contentDescription = null,

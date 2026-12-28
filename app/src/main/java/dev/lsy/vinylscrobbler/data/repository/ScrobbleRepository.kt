@@ -33,16 +33,19 @@ class ScrobbleRepository(
 
     suspend fun clearHistory() = scrobbleDao.clear()
 
+    /** True when a scrobble stays on the device, in the demo and in builds without Last.fm keys. */
+    suspend fun isDemo(): Boolean = lastFm == null || settings.demoMode.first()
+
     suspend fun scrobble(artist: String, album: String?, tracks: List<Track>): Result<Int> {
         val result = runCatching {
             // Demo runs never reach Last.fm — the history below is written either way so the
             // scrobble screen still shows what a real run would produce.
-            val count = if (lastFm == null || settings.demoMode.first()) {
+            val count = if (lastFm == null || isDemo()) {
                 delay(1200)
                 tracks.size
             } else {
                 val sessionKey = settings.lastFmSessionKey.first()
-                    ?: error(pick(CurrentLang.value, "Kein Last.fm-Session-Key hinterlegt.", "No Last.fm session key stored."))
+                    ?: error(pick(CurrentLang.value, "Last.fm ist nicht verbunden.", "Last.fm is not connected."))
                 lastFm.scrobble(artist, album, tracks.map { ScrobbleTrack(it.title, it.artist) }, sessionKey)
                     .also { accepted -> if (accepted > 0) countAnonymously(artist, album, tracks) }
             }

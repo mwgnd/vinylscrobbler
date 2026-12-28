@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.domain.model.Scrobble
 import dev.lsy.vinylscrobbler.i18n.LocalLang
 import dev.lsy.vinylscrobbler.i18n.tr
-import dev.lsy.vinylscrobbler.ui.components.CountChip
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
 import dev.lsy.vinylscrobbler.ui.theme.Inter
 import dev.lsy.vinylscrobbler.ui.theme.Space
@@ -68,16 +67,14 @@ fun ScrobblesScreen(
                 modifier = Modifier.padding(start = 6.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                VsIconButton(onClick = onBack, bordered = false, size = 46.dp, contentDescription = "Zurück") {
+                VsIconButton(onClick = onBack, bordered = false, size = 46.dp, contentDescription = tr("Zurück", "Back")) {
                     Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = VsFg, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = tr("Letzte Scrobbles", "Recent Scrobbles"),
+                    text = tr("Letzte Scrobbles", "Recent scrobbles"),
                     style = TextStyle(fontFamily = Inter, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, color = VsFg),
                 )
-                Spacer(Modifier.weight(1f))
-                CountChip("${scrobbles.size}")
             }
         }
 
@@ -143,7 +140,7 @@ private fun ScrobblesEmpty() {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = tr("Scrobble eine Platte — danach tauchen die Tracks hier auf.", "Scrobble a record — its tracks will show up here."),
+            text = tr("Sobald du eine Platte scrobbelst, stehen ihre Tracks hier.", "Once you scrobble a record, its tracks are listed here."),
             style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = VsMuted),
         )
     }

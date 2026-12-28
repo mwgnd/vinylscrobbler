@@ -32,6 +32,8 @@ data class TracklistUiState(
     val busy: Boolean = false,
     val showOverlay: Boolean = false,
     val overlayCount: Int = 0,
+    /** The overlay must not claim that Last.fm got anything. */
+    val overlayDemo: Boolean = false,
     val lastScrobbled: Boolean = false,
     val error: String? = null,
 ) {
@@ -124,6 +126,7 @@ class TracklistViewModel(
                 _recordGone.emit(Unit)
                 return@launch
             }
+            val demo = scrobbler.isDemo()
             val result = scrobbler.scrobble(record.artist, record.title, tracks)
             val accepted = result.getOrNull()
             if (accepted == null || accepted <= 0) {
@@ -137,7 +140,7 @@ class TracklistViewModel(
                 return@launch
             }
             if (overlayEnabled) {
-                _state.update { it.copy(busy = false, showOverlay = true, overlayCount = accepted) }
+                _state.update { it.copy(busy = false, showOverlay = true, overlayCount = accepted, overlayDemo = demo) }
                 delay(2000)
                 _state.update { it.copy(showOverlay = false, selected = emptySet(), lastScrobbled = true) }
             } else {

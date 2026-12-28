@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -84,7 +85,7 @@ fun VsButton(
         border = BorderStroke(1.dp, if (enabled) border else border.copy(alpha = 0.5f)),
     ) {
         Row(
-            modifier = Modifier.defaultMinSize(minHeight = minHeight).padding(horizontal = 16.dp),
+            modifier = Modifier.defaultMinSize(minHeight = minHeight).padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -94,7 +95,7 @@ fun VsButton(
             }
             Text(
                 text = text,
-                style = TextStyle(fontFamily = Inter, fontSize = 15.sp, letterSpacing = (-0.01).em),
+                style = TextStyle(fontFamily = Inter, fontSize = 15.sp, letterSpacing = (-0.01).em, textAlign = TextAlign.Center),
             )
         }
     }

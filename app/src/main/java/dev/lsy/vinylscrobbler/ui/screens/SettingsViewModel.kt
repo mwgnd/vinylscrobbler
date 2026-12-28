@@ -11,9 +11,7 @@ import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
 import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
 import dev.lsy.vinylscrobbler.domain.model.DiscogsAccount
 import dev.lsy.vinylscrobbler.domain.model.LastFmAccount
-import dev.lsy.vinylscrobbler.i18n.Lang
 import dev.lsy.vinylscrobbler.i18n.LanguagePref
-import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,9 +23,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 data class SettingsUiState(
     val discogs: DiscogsAccount? = null,
@@ -45,7 +40,6 @@ data class SettingsUiState(
     val resyncingDiscogs: Boolean = false,
     val clearingCache: Boolean = false,
     val wipeArmed: Boolean = false,
-    val wipedNote: String? = null,
     val scrobbleCount: Int = 0,
     val accountError: String? = null,
     val demoMode: Boolean = false,
@@ -69,7 +63,6 @@ class SettingsViewModel(
     private val _wiped = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val wiped: SharedFlow<Unit> = _wiped.asSharedFlow()
 
-    private val lang = MutableStateFlow(Lang.DE)
     private var disarmJob: Job? = null
 
     init {
@@ -127,9 +120,6 @@ class SettingsViewModel(
             settings.languagePref.collect { pref ->
                 _state.update { it.copy(languagePref = pref) }
             }
-        }
-        viewModelScope.launch {
-            settings.language.collect { resolved -> lang.value = resolved }
         }
         viewModelScope.launch {
             settings.demoMode.collect { demo -> _state.update { it.copy(demoMode = demo) } }
@@ -265,7 +255,7 @@ class SettingsViewModel(
 
     fun onWipeTap() {
         if (!_state.value.wipeArmed) {
-            _state.update { it.copy(wipeArmed = true, wipedNote = null) }
+            _state.update { it.copy(wipeArmed = true) }
             disarmJob?.cancel()
             disarmJob = viewModelScope.launch {
                 delay(3000)
@@ -278,14 +268,7 @@ class SettingsViewModel(
             settings.resetAll()
             settings.clearCache()
             scrobbleRepository.clearHistory()
-            val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-            _state.update {
-                it.copy(
-                    wipeArmed = false,
-                    cacheBytes = 0L,
-                    wipedNote = pick(lang.value, "ZURÜCKGESETZT · $time", "RESET · $time"),
-                )
-            }
+            _state.update { it.copy(wipeArmed = false, cacheBytes = 0L) }
             _wiped.emit(Unit)
         }
     }

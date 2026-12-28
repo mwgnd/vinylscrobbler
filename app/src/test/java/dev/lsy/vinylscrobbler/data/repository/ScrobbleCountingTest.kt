@@ -75,6 +75,15 @@ class ScrobbleCountingTest {
     }
 
     @Test
+    fun `the confirmation can tell the demo from a real scrobble`() = runTest {
+        assertFalse(ScrobbleRepository(lastFm(), settings, dao).isDemo())
+        assertTrue(ScrobbleRepository(null, settings, dao).isDemo())
+
+        settings.setDemoMode(true)
+        assertTrue(ScrobbleRepository(lastFm(), settings, dao).isDemo())
+    }
+
+    @Test
     fun `a scrobble last fm did not take does not count`() = runTest {
         assertTrue(scrobble(lastFm(accepted = null)).isFailure)
         assertEquals(0, scrobble(lastFm(accepted = 0)).getOrNull())

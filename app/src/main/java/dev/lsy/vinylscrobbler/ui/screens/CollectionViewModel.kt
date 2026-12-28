@@ -29,8 +29,6 @@ data class CollectionUiState(
         else records.filter { it.title.contains(query, ignoreCase = true) || it.artist.contains(query, ignoreCase = true) }
     }
 
-    val totalCount: Int get() = records.size
-
     val content: CollectionContent
         get() = when {
             refreshing -> CollectionContent.LOADING
