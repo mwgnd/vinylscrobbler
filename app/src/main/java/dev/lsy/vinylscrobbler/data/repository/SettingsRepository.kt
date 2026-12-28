@@ -20,6 +20,7 @@ class SettingsRepository(
 
     val preselectAll = settings.preselectAll
     val showOverlay = settings.showOverlay
+    val anonymousStats = settings.anonymousStats
     val themeMode = settings.themeMode
     val languagePref = settings.languagePref
     val language: Flow<Lang> = settings.languagePref.map { pref ->
@@ -42,6 +43,8 @@ class SettingsRepository(
     suspend fun setPreselectAll(value: Boolean) = settings.setPreselectAll(value)
 
     suspend fun setShowOverlay(value: Boolean) = settings.setShowOverlay(value)
+
+    suspend fun setAnonymousStats(value: Boolean) = settings.setAnonymousStats(value)
 
     suspend fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
 

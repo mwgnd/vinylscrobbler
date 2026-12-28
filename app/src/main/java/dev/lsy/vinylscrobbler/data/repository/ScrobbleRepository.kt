@@ -5,6 +5,8 @@ import dev.lsy.vinylscrobbler.data.db.ScrobbleEntity
 import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmClient
 import dev.lsy.vinylscrobbler.data.remote.lastfm.ScrobbleTrack
+import dev.lsy.vinylscrobbler.data.stats.CountedTrack
+import dev.lsy.vinylscrobbler.data.stats.ScrobbleCounter
 import dev.lsy.vinylscrobbler.domain.model.Scrobble
 import dev.lsy.vinylscrobbler.domain.model.Track
 import dev.lsy.vinylscrobbler.data.log.ActivityLog
@@ -19,6 +21,7 @@ class ScrobbleRepository(
     private val lastFm: LastFmClient?,
     private val settings: SettingsStore,
     private val scrobbleDao: ScrobbleDao,
+    private val counter: ScrobbleCounter? = null,
 ) {
 
     fun observeRecent(): Flow<List<Scrobble>> =
@@ -41,6 +44,7 @@ class ScrobbleRepository(
                 val sessionKey = settings.lastFmSessionKey.first()
                     ?: error(pick(CurrentLang.value, "Kein Last.fm-Session-Key hinterlegt.", "No Last.fm session key stored."))
                 lastFm.scrobble(artist, album, tracks.map { ScrobbleTrack(it.title, it.artist) }, sessionKey)
+                    .also { accepted -> if (accepted > 0) countAnonymously(artist, album, tracks) }
             }
             val now = System.currentTimeMillis()
             val entities = tracks.mapIndexed { index, track ->
@@ -59,5 +63,12 @@ class ScrobbleRepository(
             ActivityLog.error("Scrobble", pick(CurrentLang.value, "Scrobble fehlgeschlagen: ${t.message}", "Scrobble failed: ${t.message}"))
         }
         return result
+    }
+
+    /** Adds to the anonymous statistics if the user lets it. The scrobble stands whatever happens here. */
+    private suspend fun countAnonymously(artist: String, album: String?, tracks: List<Track>) {
+        val counter = counter ?: return
+        if (!settings.anonymousStats.first()) return
+        runCatching { counter.count(album, tracks.map { CountedTrack(it.artist ?: artist, it.title) }) }
     }
 }

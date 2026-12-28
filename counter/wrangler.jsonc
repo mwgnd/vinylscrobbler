@@ -1,0 +1,27 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "vinylscrobbler-stats",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "preview_urls": false,
+
+  // On by default, and the logs can hold IP addresses. Stays off in both environments.
+  "observability": { "enabled": false },
+
+  // The location of a database is fixed when it is created and has to be the EU, see README.md.
+  // Never drop an id: wrangler would create a new database by itself, somewhere.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "vinylscrobbler-stats", "database_id": "1f2fbbec-b2e3-427a-9ae7-559e87fa9caf" }
+  ],
+
+  // Debug builds of the app count here.
+  "env": {
+    "test": {
+      "name": "vinylscrobbler-stats-test",
+      "observability": { "enabled": false },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "vinylscrobbler-stats-test", "database_id": "fa8dafe5-9d6f-4ec8-ab5c-759881efcbd3" }
+      ]
+    }
+  }
+}

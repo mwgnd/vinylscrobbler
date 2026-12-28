@@ -27,6 +27,7 @@ import dev.lsy.vinylscrobbler.data.repository.RecordSearch
 import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
 import dev.lsy.vinylscrobbler.data.repository.SearchRepository
 import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
+import dev.lsy.vinylscrobbler.data.stats.HttpScrobbleCounter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,10 +83,15 @@ class ServiceLocator(context: Context) {
 
     val demoMode: Boolean = discogsApi == null || lastFmClient == null
 
+    private val scrobbleCounter = HttpScrobbleCounter.create(baseHttp, Config.statsUrl, Config.statsToken)
+
+    /** False in builds without a counter. There is nothing to switch off then. */
+    val hasStats: Boolean = scrobbleCounter != null
+
     val collectionRepository = CollectionRepository(database.collectionDao(), discogsApi, settings)
     val searchRepository: RecordSearch = SearchRepository(if (Config.hasDiscogsKeys) buildDiscogsSearchApi() else null)
     val accountsRepository = AccountsRepository(discogsApi, lastFmClient, settings)
-    val scrobbleRepository = ScrobbleRepository(lastFmClient, settings, database.scrobbleDao())
+    val scrobbleRepository = ScrobbleRepository(lastFmClient, settings, database.scrobbleDao(), scrobbleCounter)
     val settingsRepository = SettingsRepository(appContext, settings)
     val entitlement = Entitlement(settings)
     val billing = BillingRepository(appContext, entitlement)

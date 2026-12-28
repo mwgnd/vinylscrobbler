@@ -44,7 +44,8 @@ The whole thing is here — that's rather the point of it being open source.
 - **No background sync.** The collection refreshes on first launch, on pull-to-refresh, and via the
   resync button in settings. Nothing runs while the app is closed.
 - **No listening detection.** Nothing hears your turntable — you tell the app what you put on.
-- **No account of its own, no backend.** The app talks to Discogs and Last.fm directly.
+- **No account of its own.** The app talks to Discogs and Last.fm directly. The only thing I run
+  myself is a small counter for the anonymous statistics, see Privacy.
 
 ## Screenshots
 
@@ -56,11 +57,15 @@ The whole thing is here — that's rather the point of it being open source.
 
 ## Privacy
 
-Nothing is collected. There is no server of mine anywhere in the picture, no analytics, no crash
-reporting, no ads. Your Discogs OAuth token and your Last.fm session key stay on the device and are
-excluded from Android backup and device-to-device transfer. Last.fm sign-in is token-based — the app
-never sees your password. If you use the app without a Discogs account, what you search for goes to
-Discogs, without any sign-in.
+No ads, no tracking, no crash reporting. Your Discogs OAuth token and your Last.fm session key stay
+on the device and are excluded from Android backup and device-to-device transfer. Last.fm sign-in is
+token-based, so the app never sees your password. If you use the app without a Discogs account, what
+you search for goes to Discogs, without any sign-in.
+
+The app counts which tracks are scrobbled. After a successful scrobble it sends artist, album and
+track to a counter on Cloudflare, which stores how often each track was scrobbled per week. No
+username, no device details, no IP address. This is on by default, and you can turn off "Anonymous
+statistics" in the settings. The code is in [`counter/`](counter/), so you can check what is stored.
 
 Full text: [Privacy policy](https://mwgnd.github.io/vinylscrobbler/privacy.html)
 
@@ -89,13 +94,16 @@ Requires JDK 17 and your own API credentials — mine are not in the repo.
    ```
 
 Without keys the app still builds and runs — it falls back to the demo collection.
+Builds from this source count nothing and don't show the switch, because the counter's address and
+key are not in the repo.
 
 ## Tech
 
 Kotlin, Jetpack Compose, Material 3. MVVM with repositories and manual DI (no Hilt). Room for the
 collection cache, DataStore for settings, Retrofit + OkHttp for both APIs, Coil for covers.
 Discogs uses hand-rolled OAuth 1.0a for the collection and the app key alone for searching; Last.fm
-uses its token-based web auth. minSdk 26.
+uses its token-based web auth. minSdk 26. The counter is a
+Cloudflare Worker with a D1 database.
 
 ## Licence
 

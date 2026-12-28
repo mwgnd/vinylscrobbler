@@ -38,7 +38,7 @@
 <!-- Kontaktweg ist bewusst nur die E-Mail. Soll später eine ladungsfähige Anschrift
      (z. B. c/o-Adresse) dazukommen, hier als weitere Zeilen einfügen. -->
 <p>
-  Manuel<br>
+  Manuel Weigand<br>
   Deutschland<br>
   E-Mail: <a href="mailto:lsy@mailbox.org">lsy@mailbox.org</a>
 </p>
@@ -49,15 +49,17 @@
 
 <h2>2. Kurzfassung</h2>
 <p>
-  VinylScrobbler betreibt <strong>keine eigenen Server</strong>. Es gibt keine Registrierung, kein
-  Nutzerkonto beim Anbieter, keine Analyse- oder Tracking-Werkzeuge, keine Werbung und keine
-  Absturzberichte. Abgesehen von einer Android-Datensicherung, falls Sie diese nutzen, bleiben alle
-  Daten der App auf dem Gerät, mit einer Ausnahme: Die App
-  kommuniziert in Ihrem Auftrag direkt mit Discogs und Last.fm, weil genau das ihr Zweck ist:
-  Ihre Plattensammlung von Discogs zu laden oder dort eine Platte zu suchen und ausgewählte Titel
-  bei Last.fm zu scrobbeln.
-  Der Anbieter erhält von diesen Daten nichts.
+  VinylScrobbler ist kostenlos, werbefrei und kommt ohne Registrierung aus. Es gibt kein Tracking
+  und keine Absturzberichte. Die Daten der App liegen auf Ihrem Gerät und, falls Sie sie nutzen, in
+  Ihrer Android-Datensicherung. Gesendet wird nur an zwei Stellen:
 </p>
+<ul>
+  <li><strong>Discogs und Last.fm</strong> erhalten, was nötig ist, um Ihre Sammlung zu laden, eine
+    Platte zu suchen und Titel zu scrobbeln.</li>
+  <li><strong>Eine anonyme Statistik</strong> zählt pro Woche, welche Titel gescrobbelt werden.
+    Gespeichert werden nur Künstler, Album und Titel, keine personenbezogenen Daten und keine
+    IP-Adresse. Sie können sie in den Einstellungen ausschalten.</li>
+</ul>
 
 <h2>3. Daten, die ausschließlich auf dem Gerät gespeichert werden</h2>
 <table>
@@ -79,7 +81,7 @@
     <td>Anzeige der zuletzt gescrobbelten Titel in der App</td>
   </tr>
   <tr>
-    <td>Einstellungen: Sprache, Farbschema, Anzeigeoptionen, Nutzung ohne Discogs-Konto, Zeitpunkt der letzten Synchronisierung</td>
+    <td>Einstellungen: Sprache, Farbschema, Anzeigeoptionen, Nutzung ohne Discogs-Konto, anonyme Statistik an oder aus, zuletzt geöffnete App-Version, Zeitpunkt der letzten Synchronisierung</td>
     <td>Verhalten der App gemäß Ihrer Auswahl</td>
   </tr>
   <tr>
@@ -112,7 +114,7 @@
 <h3>4.1 Discogs</h3>
 <p>
   <strong>Mit Discogs-Konto:</strong> Beim Verbinden des Kontos und beim Laden der Sammlung sendet die App signierte Anfragen an
-  <code>api.discogs.com</code>. Übermittelt werden dabei Ihr OAuth-Token, die angeforderte
+  <code>api.discogs.com</code>. Übermittelt werden dabei Ihr OAuth-Token, Ihr Discogs-Benutzername, die angeforderte
   Sammlungs- bzw. Release-Kennung und technisch bedingt Ihre IP-Adresse.
 </p>
 <p>
@@ -137,7 +139,35 @@
   <a href="https://www.last.fm/legal/privacy" rel="noopener">Datenschutzerklärung von Last.fm</a>.
 </p>
 
-<h3>4.3 Ko-fi</h3>
+<h3>4.3 Anonyme Statistik</h3>
+<p>
+  Für die Statistik erheben weder die App noch der Dienst dahinter personenbezogene Daten. Die
+  Statistik lässt sich keiner Person zuordnen.
+</p>
+<p>
+  Nach einem erfolgreichen Scrobble sendet die App Künstler, Album und Titel an einen Zähler, den
+  der Anbieter bei Cloudflare betreibt. Gespeichert wird nur, wie oft ein Titel in einer Woche
+  gescrobbelt wurde, zum Beispiel: „Woche ab 28. Dezember 2026, Miles Davis, Kind of Blue,
+  So What: 3“. Scrobbles in der Demo zählen nicht.
+</p>
+<p>
+  Benutzername, Uhrzeit und Angaben zu Ihrem Gerät sendet die App nicht mit. Ihre IP-Adresse
+  erreicht Cloudflare technisch bedingt mit jeder Anfrage. Der Zähler liest sie nicht aus und
+  speichert sie nicht, und seine Protokolle sind ausgeschaltet.
+</p>
+<p>
+  Cloudflare arbeitet im Auftrag des Anbieters. Die Datenbank liegt in der EU, die Übertragung kann
+  Cloudflare auch außerhalb der EU verarbeiten. Cloudflare, Inc. hat seinen Sitz in den USA und ist
+  nach dem EU-US-Datenschutzrahmen zertifiziert. Wo dieser nicht gilt, sind die
+  Standardvertragsklauseln der EU vereinbart. Mehr dazu steht in der
+  <a href="https://www.cloudflare.com/de-de/privacypolicy/" rel="noopener">Datenschutzerklärung von Cloudflare</a>.
+</p>
+<p>
+  Die Statistik ist von Anfang an eingeschaltet. In den Einstellungen können Sie „Anonyme Statistik“
+  jederzeit ausschalten. Danach sendet die App nichts mehr an den Zähler.
+</p>
+
+<h3>4.4 Ko-fi</h3>
 <p>
   Die App enthält einen Link auf eine Ko-fi-Seite für freiwillige Unterstützung. Der Link öffnet
   Ihren Browser; erst dort gilt die
@@ -145,7 +175,7 @@
   App selbst überträgt nichts an Ko-fi, und der Anbieter erfährt nicht, wer den Link geöffnet hat.
 </p>
 
-<h3>4.4 Google Play</h3>
+<h3>4.5 Google Play</h3>
 <p>
   Die App wird über Google Play vertrieben. Google verarbeitet dabei eigenständig Daten
   (z. B. Installationen und Absturzstatistiken auf Betriebssystemebene) gemäß der
@@ -160,14 +190,25 @@
   Gerät erst, wenn Sie sich bei einem der Dienste anmelden oder ohne Discogs-Konto eine Platte
   suchen.
 </p>
+<p>
+  Die anonyme Statistik wird genutzt, um die Reichweite der App zu erheben.
+</p>
+<p>
+  <strong>Widerspruchsrecht:</strong> Sie können der Statistik jederzeit widersprechen, indem Sie
+  sie in den Einstellungen ausschalten.
+</p>
 
 <h2>6. Speicherdauer und Löschung</h2>
 <p>
-  Es gibt keine serverseitige Speicherung durch den Anbieter, also auch nichts, was dort zu löschen
-  wäre. Auf dem Gerät gilt:
+  Der Anbieter speichert nur die Zählerstände der Statistik, und zwar unbefristet. Sie sind keiner
+  Person zugeordnet. Deshalb lassen sich Ihre Scrobbles dort nicht heraussuchen und einzeln löschen.
+  Auf dem Gerät gilt:
 </p>
 <ul>
   <li>„Trennen“ in den Einstellungen entfernt Token bzw. Session-Key des jeweiligen Dienstes sofort.</li>
+  <li>„Alle Daten zurücksetzen“ in den Einstellungen trennt beide Konten und löscht Sammlung,
+    Scrobble-Verlauf, Protokoll, Cover-Cache und Einstellungen. Eine ausgeschaltete Statistik bleibt
+    aus.</li>
   <li>Über die Android-Einstellungen lassen sich mit „Speicher löschen“ alle App-Daten entfernen.</li>
   <li>Deinstallation der App löscht sämtliche lokal gespeicherten Daten.</li>
 </ul>
@@ -204,7 +245,7 @@
 
 <h2>1. Controller</h2>
 <p>
-  Manuel<br>
+  Manuel Weigand<br>
   Germany<br>
   Email: <a href="mailto:lsy@mailbox.org">lsy@mailbox.org</a>
 </p>
@@ -215,13 +256,17 @@
 
 <h2>2. Summary</h2>
 <p>
-  VinylScrobbler runs <strong>no servers of its own</strong>. There is no sign-up, no account with
-  the developer, no analytics or tracking, no advertising and no crash reporting. Apart from an
-  Android backup, if you use one, all app data stays on your device, with one exception: the app talks directly to Discogs and Last.fm on your behalf,
-  because that is precisely what it is for: loading your record collection from Discogs, or looking a
-  record up there, and scrobbling selected tracks to Last.fm. The developer receives none of that
-  data.
+  VinylScrobbler is free, has no ads and needs no sign-up. There is no tracking and no crash
+  reporting. The app's data stays on your device and, if you use it, in your Android backup. The app
+  sends data to two places only:
 </p>
+<ul>
+  <li><strong>Discogs and Last.fm</strong> receive what is needed to load your collection, look a
+    record up and scrobble tracks.</li>
+  <li><strong>An anonymous statistic</strong> counts per week which tracks are scrobbled. It stores
+    only artist, album and track, no personal data and no IP address. You can turn it off in the
+    settings.</li>
+</ul>
 
 <h2>3. Data stored on your device only</h2>
 <table>
@@ -243,7 +288,7 @@
     <td>Showing recently scrobbled tracks inside the app</td>
   </tr>
   <tr>
-    <td>Settings: language, colour scheme, display options, use without a Discogs account, last sync time</td>
+    <td>Settings: language, colour scheme, display options, use without a Discogs account, anonymous statistics on or off, app version last opened, last sync time</td>
     <td>Making the app behave the way you configured it</td>
   </tr>
   <tr>
@@ -276,8 +321,8 @@
 <h3>4.1 Discogs</h3>
 <p>
   <strong>With a Discogs account:</strong> When you connect your account and when your collection loads, the app sends signed requests to
-  <code>api.discogs.com</code>, transmitting your OAuth token, the requested collection or release
-  identifier, and — unavoidably — your IP address.
+  <code>api.discogs.com</code>, transmitting your OAuth token, your Discogs username, the requested collection or release
+  identifier and, unavoidably, your IP address.
 </p>
 <p>
   <strong>Without a Discogs account:</strong> When you look a record up, the app sends your search
@@ -300,14 +345,41 @@
   <a href="https://www.last.fm/legal/privacy" rel="noopener">privacy policy</a> applies.
 </p>
 
-<h3>4.3 Ko-fi</h3>
+<h3>4.3 Anonymous statistics</h3>
+<p>
+  For the statistics, neither the app nor the service behind them collects personal data. The
+  statistics cannot be linked to any person.
+</p>
+<p>
+  After a successful scrobble the app sends artist, album and track to a counter that the developer
+  runs on Cloudflare. It stores only how often a track was scrobbled in a week, for example: "Week of
+  28 December 2026, Miles Davis, Kind of Blue, So What: 3". Scrobbles in the demo are not counted.
+</p>
+<p>
+  The app does not send your username, the time or any details about your device. Your IP address
+  unavoidably reaches Cloudflare with every request. The counter neither reads nor stores it, and its
+  logs are switched off.
+</p>
+<p>
+  Cloudflare acts on behalf of the developer. The database is located in the EU; Cloudflare may also
+  process the transmission outside the EU. Cloudflare, Inc. is based in the USA and certified under
+  the EU-US Data Privacy Framework. Where that does not apply, the EU's standard contractual clauses
+  are in place. See
+  <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare's privacy policy</a>.
+</p>
+<p>
+  The statistics are on from the start. You can turn off "Anonymous statistics" in the settings at
+  any time. After that the app sends nothing more to the counter.
+</p>
+
+<h3>4.4 Ko-fi</h3>
 <p>
   The app contains a link to a Ko-fi page for voluntary support. The link opens your browser, where
   Ko-fi's <a href="https://more.ko-fi.com/privacy" rel="noopener">privacy policy</a> takes over. The
   app itself transmits nothing to Ko-fi, and the developer does not learn who opened the link.
 </p>
 
-<h3>4.4 Google Play</h3>
+<h3>4.5 Google Play</h3>
 <p>
   The app is distributed through Google Play. Google independently processes data (for example
   install counts and OS-level crash statistics) under
@@ -321,13 +393,24 @@
   covering the app's functionality (Art. 6(1)(b) GDPR). Data only leaves the device once you sign in
   to one of the services or look a record up without a Discogs account.
 </p>
+<p>
+  The anonymous statistics are used to measure the app's reach.
+</p>
+<p>
+  <strong>Right to object:</strong> you can object to the statistics at any time by turning them off
+  in the settings.
+</p>
 
 <h2>6. Retention and deletion</h2>
 <p>
-  The developer stores nothing server-side, so there is nothing to delete there. On the device:
+  The developer stores only the counts of the statistics and keeps them indefinitely. They are not
+  linked to a person, so your scrobbles cannot be looked up there or deleted individually. On the
+  device:
 </p>
 <ul>
   <li>"Disconnect" in Settings immediately removes that service's token or session key.</li>
+  <li>"Reset all data" in the settings disconnects both accounts and deletes the collection, scrobble
+    history, activity log, cover cache and settings. If the statistics were off, they stay off.</li>
   <li>Android's "Clear storage" for the app removes all app data.</li>
   <li>Uninstalling the app deletes everything stored locally.</li>
 </ul>

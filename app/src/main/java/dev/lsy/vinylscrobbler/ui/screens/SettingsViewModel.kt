@@ -34,6 +34,8 @@ data class SettingsUiState(
     val lastFm: LastFmAccount? = null,
     val preselectAll: Boolean = false,
     val showOverlay: Boolean = true,
+    /** Null when this build counts nothing. */
+    val anonymousStats: Boolean? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val languagePref: LanguagePref = LanguagePref.SYSTEM,
     val lastSyncMillis: Long = 0L,
@@ -55,6 +57,7 @@ class SettingsViewModel(
     private val collection: CollectionRepository,
     private val scrobbleRepository: ScrobbleRepository,
     private val coordinator: AuthCoordinator,
+    private val hasStats: Boolean = false,
 ) : ViewModel() {
 
     private val openUrl = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -110,6 +113,11 @@ class SettingsViewModel(
                 _state.update { it.copy(scrobbleCount = count) }
             }
         }
+        if (hasStats) {
+            viewModelScope.launch {
+                settings.anonymousStats.collect { on -> _state.update { it.copy(anonymousStats = on) } }
+            }
+        }
         viewModelScope.launch {
             settings.themeMode.collect { mode ->
                 _state.update { it.copy(themeMode = mode) }
@@ -153,6 +161,11 @@ class SettingsViewModel(
 
     fun toggleShowOverlay() {
         viewModelScope.launch { settings.setShowOverlay(!_state.value.showOverlay) }
+    }
+
+    fun toggleAnonymousStats() {
+        val on = _state.value.anonymousStats ?: return
+        viewModelScope.launch { settings.setAnonymousStats(!on) }
     }
 
     fun setThemeMode(mode: ThemeMode) {

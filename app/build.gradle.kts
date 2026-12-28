@@ -54,7 +54,14 @@ android {
     }
 
     buildTypes {
+        // Debug builds count into a database of their own, so trying things out never ends up in the numbers.
+        debug {
+            buildConfigField("String", "STATS_URL", "\"${secret("stats.testUrl")}\"")
+            buildConfigField("String", "STATS_TOKEN", "\"${secret("stats.testToken")}\"")
+        }
         release {
+            buildConfigField("String", "STATS_URL", "\"${secret("stats.url")}\"")
+            buildConfigField("String", "STATS_TOKEN", "\"${secret("stats.token")}\"")
             // R8 also obfuscates the API secrets that BuildConfig bakes into the binary.
             isMinifyEnabled = true
             isShrinkResources = true

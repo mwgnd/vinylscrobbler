@@ -88,7 +88,7 @@ fun SettingsScreen(
     onOpenLog: () -> Unit,
     onResetToStart: () -> Unit,
     viewModel: SettingsViewModel = vsViewModel { locator, _ ->
-        SettingsViewModel(locator.settingsRepository, locator.accountsRepository, locator.collectionRepository, locator.scrobbleRepository, locator.authCoordinator)
+        SettingsViewModel(locator.settingsRepository, locator.accountsRepository, locator.collectionRepository, locator.scrobbleRepository, locator.authCoordinator, locator.hasStats)
     },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -128,7 +128,10 @@ fun SettingsScreen(
             Eyebrow(tr("SCROBBLING", "SCROBBLING"), top = 22.dp)
             SettingsCard {
                 SwitchRow(tr("Beim Öffnen alle Tracks wählen", "Select all tracks on open"), tr("Trackliste startet mit voller Auswahl", "Tracklist starts fully selected"), state.preselectAll, viewModel::togglePreselectAll, divider = true)
-                SwitchRow(tr("Erfolgs-Overlay zeigen", "Show success overlay"), tr("Bestätigung nach jedem Scrobble", "Confirmation after each scrobble"), state.showOverlay, viewModel::toggleShowOverlay, divider = false)
+                SwitchRow(tr("Erfolgs-Overlay zeigen", "Show success overlay"), tr("Bestätigung nach jedem Scrobble", "Confirmation after each scrobble"), state.showOverlay, viewModel::toggleShowOverlay, divider = state.anonymousStats != null)
+                state.anonymousStats?.let { on ->
+                    SwitchRow(tr("Anonyme Statistik", "Anonymous statistics"), tr("Zählt mit, welche Tracks gescrobbelt werden", "Counts which tracks are scrobbled"), on, viewModel::toggleAnonymousStats, divider = false)
+                }
             }
 
             Eyebrow(tr("DARSTELLUNG", "APPEARANCE"), top = 22.dp)

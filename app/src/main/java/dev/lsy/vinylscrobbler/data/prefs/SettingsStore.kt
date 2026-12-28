@@ -42,6 +42,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
         val PREF_PRESELECT_ALL = booleanPreferencesKey("pref_preselect_all")
         val PREF_SHOW_OVERLAY = booleanPreferencesKey("pref_show_overlay")
+        val PREF_ANONYMOUS_STATS = booleanPreferencesKey("pref_anonymous_stats")
         val PREF_THEME_MODE = stringPreferencesKey("pref_theme_mode")
         val PREF_LANGUAGE = stringPreferencesKey("pref_language")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
@@ -194,6 +195,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun setShowOverlay(value: Boolean) = store.edit { it[Keys.PREF_SHOW_OVERLAY] = value }
 
+    /** Whether scrobbles are counted for the anonymous statistics. On until the user says no. */
+    val anonymousStats: Flow<Boolean> = store.data.map { it[Keys.PREF_ANONYMOUS_STATS] ?: true }
+
+    suspend fun setAnonymousStats(value: Boolean) = store.edit { it[Keys.PREF_ANONYMOUS_STATS] = value }
+
     val themeMode: Flow<ThemeMode> = store.data.map { ThemeMode.fromString(it[Keys.PREF_THEME_MODE]) }
 
     suspend fun setThemeMode(mode: ThemeMode) = store.edit { it[Keys.PREF_THEME_MODE] = mode.name }
@@ -215,10 +221,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     suspend fun resetAll() {
         val keepTrial = store.data.first()[Keys.TRIAL_START_MILLIS]
         val keepSku = store.data.first()[Keys.ENTITLEMENT_SKU]
+        // Someone who opted out of the statistics did not ask to be counted again.
+        val keepStatsOff = !anonymousStats.first()
         store.edit { p ->
             p.clear()
             if (keepTrial != null) p[Keys.TRIAL_START_MILLIS] = keepTrial
             if (!keepSku.isNullOrEmpty()) p[Keys.ENTITLEMENT_SKU] = keepSku
+            if (keepStatsOff) p[Keys.PREF_ANONYMOUS_STATS] = false
         }
     }
 }
