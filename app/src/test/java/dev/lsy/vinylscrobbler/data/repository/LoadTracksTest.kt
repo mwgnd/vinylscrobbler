@@ -1,6 +1,9 @@
 package dev.lsy.vinylscrobbler.data.repository
 
 import dev.lsy.vinylscrobbler.data.db.TrackEntity
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -9,6 +12,7 @@ import org.junit.Test
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class LoadTracksTest {
 
     private val old = listOf(track("Old", outdated = true))
@@ -53,6 +57,20 @@ class LoadTracksTest {
     fun `an outdated cache survives an empty answer`() = runTest {
         assertEquals(old, load(cached = old) { emptyList() })
         assertTrue(stored.isEmpty())
+    }
+
+    @Test
+    fun `a slow answer does not hold back an outdated cache`() = runTest {
+        val shown = loadTracks(old, canFetch = true, fetch = { delay(10_000); new }, store = { stored += it })
+
+        assertEquals(old, shown)
+        assertEquals(3_000L, currentTime)
+        assertTrue(stored.isEmpty())
+    }
+
+    @Test
+    fun `without a cache a slow answer is worth waiting for`() = runTest {
+        assertEquals(new, loadTracks(emptyList(), canFetch = true, fetch = { delay(10_000); new }, store = { stored += it }))
     }
 
     @Test

@@ -2,11 +2,13 @@ package dev.lsy.vinylscrobbler.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
 import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
+import dev.lsy.vinylscrobbler.data.repository.SearchException
+import dev.lsy.vinylscrobbler.data.repository.SearchFailure
 import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
+import dev.lsy.vinylscrobbler.data.repository.TracklistSource
 import dev.lsy.vinylscrobbler.domain.model.Record
-import dev.lsy.vinylscrobbler.domain.model.Side
+import dev.lsy.vinylscrobbler.domain.model.Track
 import dev.lsy.vinylscrobbler.i18n.Lang
 import dev.lsy.vinylscrobbler.i18n.pick
 import kotlinx.coroutines.delay
@@ -22,7 +24,11 @@ import kotlinx.coroutines.launch
 
 data class TracklistUiState(
     val record: Record? = null,
-    val selected: Set<String> = emptySet(),
+    val loading: Boolean = true,
+    /** Loading failed because Discogs takes no more requests for the moment. */
+    val limitReached: Boolean = false,
+    /** Indices into [Record.allTracks]. Positions will not do: parts of a medley can share one. */
+    val selected: Set<Int> = emptySet(),
     val busy: Boolean = false,
     val showOverlay: Boolean = false,
     val overlayCount: Int = 0,
@@ -32,14 +38,24 @@ data class TracklistUiState(
     val totalTracks: Int get() = record?.trackCount ?: 0
     val selectedCount: Int get() = selected.size
     val allSelected: Boolean get() = totalTracks > 0 && selectedCount == totalTracks
+    val tracksMissing: Boolean get() = !loading && totalTracks == 0
+    val selectedTracks: List<Track> get() = record?.allTracks.orEmpty().filterIndexed { index, _ -> index in selected }
+
+    /** Selects all of [tracks], or clears them when they already are. */
+    fun toggled(tracks: Iterable<Int>): TracklistUiState = copy(
+        selected = if (tracks.all { it in selected }) selected - tracks.toSet() else selected + tracks,
+        lastScrobbled = false,
+        error = null,
+    )
 }
 
 class TracklistViewModel(
-    private val recordId: Long,
-    private val collection: CollectionRepository,
+    private val source: TracklistSource,
     private val scrobbler: ScrobbleRepository,
     private val settings: SettingsRepository,
 ) : ViewModel() {
+
+    val discogsUrl: String get() = source.discogsUrl
 
     private val _state = MutableStateFlow(TracklistUiState())
     val state: StateFlow<TracklistUiState> = _state.asStateFlow()
@@ -62,57 +78,48 @@ class TracklistViewModel(
             // Leaving the demo wipes the sample records; a tracklist left open on one of them
             // would otherwise still offer to scrobble tracks that no longer exist — to a real
             // Last.fm account, now that connecting is what ended the demo.
-            collection.observeRecordExists(recordId).collect { exists ->
-                if (!exists && _state.value.record != null) _recordGone.emit(Unit)
+            source.available.collect { available ->
+                if (!available && _state.value.record != null) _recordGone.emit(Unit)
             }
         }
+        load()
+    }
+
+    fun retry() {
+        if (_state.value.loading) return
+        _state.update { it.copy(loading = true) }
+        load()
+    }
+
+    private fun load() {
         viewModelScope.launch {
-            val record = collection.getRecord(recordId) ?: return@launch
+            val result = source.load()
             val preselect = settings.preselectAll.first()
             _state.update {
+                val record = result.getOrNull() ?: it.record
                 it.copy(
                     record = record,
-                    selected = if (preselect) record.allTracks.map { t -> t.position }.toSet() else emptySet(),
+                    loading = false,
+                    limitReached = (result.exceptionOrNull() as? SearchException)?.failure == SearchFailure.RATE_LIMIT,
+                    selected = if (preselect) record?.allTracks.orEmpty().indices.toSet() else emptySet(),
                 )
             }
         }
     }
 
-    fun toggleTrack(position: String) {
-        _state.update { s ->
-            val next = s.selected.toMutableSet()
-            if (!next.add(position)) next.remove(position)
-            s.copy(selected = next, lastScrobbled = false, error = null)
-        }
-    }
+    fun toggle(tracks: Iterable<Int>) = _state.update { it.toggled(tracks) }
 
-    fun toggleSide(side: Side) {
-        _state.update { s ->
-            val next = s.selected.toMutableSet()
-            val positions = side.tracks.map { it.position }
-            if (positions.all { it in next }) positions.forEach { next.remove(it) } else positions.forEach { next.add(it) }
-            s.copy(selected = next, lastScrobbled = false, error = null)
-        }
-    }
-
-    fun toggleAll() {
-        _state.update { s ->
-            val record = s.record ?: return@update s
-            val all = record.allTracks.map { it.position }
-            val next = if (s.selected.size == all.size) emptySet() else all.toSet()
-            s.copy(selected = next, lastScrobbled = false, error = null)
-        }
-    }
+    fun toggleAll() = _state.update { it.toggled(it.record?.allTracks.orEmpty().indices) }
 
     fun scrobble() {
         val current = _state.value
         val record = current.record ?: return
         if (current.busy || current.selected.isEmpty()) return
-        val tracks = record.allTracks.filter { it.position in current.selected }
+        val tracks = current.selectedTracks
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             // Last line of defence against scrobbling a record that was deleted under us.
-            if (collection.getRecord(recordId) == null) {
+            if (!source.available.first()) {
                 _state.update { it.copy(busy = false) }
                 _recordGone.emit(Unit)
                 return@launch

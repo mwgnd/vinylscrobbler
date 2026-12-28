@@ -72,6 +72,7 @@ import dev.lsy.vinylscrobbler.ui.vsViewModel
 @Composable
 fun ConnectScreen(
     onConnected: () -> Unit,
+    onContinueToSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: ConnectViewModel = vsViewModel { locator, _ ->
         ConnectViewModel(locator.accountsRepository, locator.collectionRepository, locator.authCoordinator, locator.settingsRepository)
@@ -107,6 +108,8 @@ fun ConnectScreen(
                 connectingLabel = tr("Autorisiere via OAuth …", "Authorizing via OAuth …"),
                 onConnect = viewModel::connectDiscogs,
                 onCancel = viewModel::cancelDiscogs,
+                withoutAccount = state.withoutDiscogs,
+                onUseWithoutAccount = viewModel::useWithoutDiscogs,
             )
             Spacer(Modifier.height(14.dp))
             ConnectAccountCard(
@@ -126,9 +129,10 @@ fun ConnectScreen(
         }
 
         ConnectActionBar(
-            enabled = state.bothConnected,
-            syncing = state.syncingCollection,
-            onContinue = { viewModel.continueToCollection(onConnected) },
+            state = state,
+            onContinue = {
+                if (state.toSearch) viewModel.continueToSearch(onContinueToSearch) else viewModel.continueToCollection(onConnected)
+            },
             onStartDemo = { viewModel.startDemo(onConnected) },
         )
     }
@@ -199,8 +203,8 @@ private fun Hero() {
             Spacer(Modifier.height(6.dp))
             Text(
                 text = tr(
-                    "Discogs liefert Sammlung & Cover, Last.fm zählt deine Plays. Zwei Konten, einmal einrichten.",
-                    "Discogs provides your collection & covers, Last.fm counts your plays. Two accounts, set up once.",
+                    "Last.fm zählt deine Plays. Discogs liefert deine Sammlung, ist aber kein Muss.",
+                    "Last.fm counts your plays. Discogs brings your collection, but it's optional.",
                 ),
                 style = TextStyle(fontFamily = Inter, fontSize = 13.5.sp, lineHeight = 20.sp, color = VsMuted),
             )
@@ -218,8 +222,11 @@ private fun ConnectAccountCard(
     connectingLabel: String,
     onConnect: () -> Unit,
     onCancel: () -> Unit,
+    withoutAccount: Boolean = false,
+    onUseWithoutAccount: (() -> Unit)? = null,
 ) {
     val done = state is AccountUiState.Connected
+    val skipped = withoutAccount && state is AccountUiState.Disconnected
     val borderColor = if (done) VsSuccess.copy(alpha = 0.45f) else VsBorder
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -234,13 +241,37 @@ private fun ConnectAccountCard(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, style = TextStyle(fontFamily = Inter, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = VsFg))
-                    Text(role, style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
+                    Text(if (skipped) tr("Du suchst deine Platten selbst", "You look up your records yourself") else role, style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = VsMuted))
                 }
-                AccountPill(state)
+                if (skipped) {
+                    dev.lsy.vinylscrobbler.ui.components.StatePill(tr("OHNE KONTO", "NO ACCOUNT"))
+                } else {
+                    AccountPill(state)
+                }
             }
             Spacer(Modifier.height(12.dp))
-            AccountBody(state, connectLabel, connectingLabel, onConnect, onCancel)
+            if (skipped) {
+                CardLink(tr("Doch mit Discogs verbinden", "Connect Discogs after all"), onClick = onConnect)
+            } else {
+                AccountBody(state, connectLabel, connectingLabel, onConnect, onCancel)
+                val undecided = state is AccountUiState.Disconnected || state is AccountUiState.Error
+                if (onUseWithoutAccount != null && undecided) {
+                    Spacer(Modifier.height(Space.s1))
+                    CardLink(tr("Ohne Discogs-Konto nutzen", "Use without a Discogs account"), onClick = onUseWithoutAccount)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun CardLink(text: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = ShapeSm, color = Color.Transparent) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 13.dp),
+            style = TextStyle(fontFamily = Inter, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = VsAccent, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+        )
     }
 }
 
@@ -359,18 +390,23 @@ private fun KofiLink(onClick: () -> Unit) {
 
 @Composable
 private fun ConnectActionBar(
-    enabled: Boolean,
-    syncing: Boolean,
+    state: ConnectUiState,
     onContinue: () -> Unit,
     onStartDemo: () -> Unit,
 ) {
+    val enabled = state.canContinue
+    val syncing = state.syncingCollection
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = VsBg.copy(alpha = 0.88f),
     ) {
         Column(Modifier.padding(start = Space.s5, end = Space.s5, top = 12.dp, bottom = 18.dp)) {
             VsButton(
-                text = if (syncing) tr("Sammlung wird geladen …", "Loading collection …") else tr("Weiter zur Sammlung", "Continue to collection"),
+                text = when {
+                    state.toSearch -> tr("Weiter zur Suche", "Continue to search")
+                    syncing -> tr("Sammlung wird geladen …", "Loading collection …")
+                    else -> tr("Weiter zur Sammlung", "Continue to collection")
+                },
                 onClick = onContinue,
                 variant = ButtonVariant.Primary,
                 minHeight = 54.dp,
@@ -379,7 +415,13 @@ private fun ConnectActionBar(
             )
             Spacer(Modifier.height(Space.s2))
             Text(
-                text = if (enabled) tr("Bereit — deine Sammlung wartet", "Ready — your collection is waiting") else tr("Beide Konten verbinden, um fortzufahren", "Connect both accounts to continue"),
+                text = when {
+                    enabled && state.toSearch -> tr("Bereit. Welche Platte liegt auf?", "Ready. What's on the turntable?")
+                    enabled -> tr("Bereit — deine Sammlung wartet", "Ready — your collection is waiting")
+                    state.toSearch || state.discogs is AccountUiState.Connected -> tr("Verbinde noch Last.fm", "Connect Last.fm to continue")
+                    state.lastFm is AccountUiState.Connected -> tr("Wähle noch, ob mit oder ohne Discogs", "Choose with or without Discogs to continue")
+                    else -> tr("Verbinde Last.fm und wähle, ob mit oder ohne Discogs", "Connect Last.fm and choose with or without Discogs")
+                },
                 modifier = Modifier.fillMaxWidth(),
                 style = TextStyle(fontFamily = VsMono, fontSize = 10.5.sp, color = VsMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )

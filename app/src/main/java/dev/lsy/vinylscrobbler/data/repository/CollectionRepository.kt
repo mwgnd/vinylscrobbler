@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.HttpException
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -126,7 +127,8 @@ class CollectionRepository(
 /**
  * The tracklist to show: [cached] as long as it is complete, otherwise a fresh one from [fetch],
  * which is then handed to [store]. When fetching fails or yields nothing, an outdated list is still
- * better than an empty screen, so [cached] stays.
+ * better than an empty screen, so [cached] stays. The same goes for a slow connection: with a list
+ * to fall back on, the user waits [REFRESH_PATIENCE_MS] at most and gets the fresh one next time.
  */
 internal suspend fun loadTracks(
     cached: List<TrackEntity>,
@@ -136,7 +138,7 @@ internal suspend fun loadTracks(
 ): List<TrackEntity> {
     if (!canFetch || (cached.isNotEmpty() && cached.none { it.outdated })) return cached
     val fresh = try {
-        fetch()
+        if (cached.isEmpty()) fetch() else withTimeoutOrNull(REFRESH_PATIENCE_MS) { fetch() }.orEmpty()
     } catch (c: CancellationException) {
         throw c
     } catch (_: Exception) {
@@ -146,3 +148,5 @@ internal suspend fun loadTracks(
     store(fresh)
     return fresh
 }
+
+private const val REFRESH_PATIENCE_MS = 3_000L

@@ -38,13 +38,28 @@ data class DiscogsRelease(
     val id: Long = 0,
     val title: String = "",
     val tracklist: List<DiscogsTrack> = emptyList(),
+    val artists: List<DiscogsArtist> = emptyList(),
+    val images: List<DiscogsImage> = emptyList(),
+)
+
+data class DiscogsImage(val uri: String? = null)
+
+data class DiscogsSearchResponse(val results: List<DiscogsSearchResult> = emptyList())
+
+data class DiscogsSearchResult(
+    val id: Long = 0,
+    /** Artist and title in one line: "Miles Davis - Kind Of Blue". */
+    val title: String = "",
+    /** The album this pressing belongs to; 0 or absent when there is none. */
+    @SerializedName("master_id") val masterId: Long? = null,
+    @SerializedName("cover_image") val coverImage: String? = null,
 )
 
 data class DiscogsTrack(
     val position: String? = null,
     val title: String? = null,
     @SerializedName("type_") val type: String? = null,
-    // Nullable on purpose: Gson leaves absent lists null, whatever the default says.
+    // Null when Discogs names none, so a part can fall back to the artists of its group.
     val artists: List<DiscogsArtist>? = null,
     @SerializedName("sub_tracks") val subTracks: List<DiscogsTrack>? = null,
 )

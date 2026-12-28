@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lsy.vinylscrobbler.data.NO_SIDE
+import dev.lsy.vinylscrobbler.data.repository.CollectionTracklistSource
+import dev.lsy.vinylscrobbler.data.repository.SearchTracklistSource
+import dev.lsy.vinylscrobbler.domain.model.HitKind
 import dev.lsy.vinylscrobbler.domain.model.Side
 import dev.lsy.vinylscrobbler.domain.model.Track
 import dev.lsy.vinylscrobbler.i18n.tr
@@ -52,6 +55,7 @@ import dev.lsy.vinylscrobbler.ui.components.AnimatedCheck
 import dev.lsy.vinylscrobbler.ui.components.CoverArt
 import dev.lsy.vinylscrobbler.ui.components.MetaChip
 import dev.lsy.vinylscrobbler.ui.components.MiniCover
+import dev.lsy.vinylscrobbler.ui.components.VsButton
 import dev.lsy.vinylscrobbler.ui.components.VsIconButton
 import dev.lsy.vinylscrobbler.ui.components.VsSpinner
 import dev.lsy.vinylscrobbler.ui.theme.Inter
@@ -74,13 +78,23 @@ import dev.lsy.vinylscrobbler.ui.theme.VsSuccess
 import dev.lsy.vinylscrobbler.ui.theme.vsTween
 import dev.lsy.vinylscrobbler.ui.vsViewModel
 
+/** What the tracklist was opened from: a record of the collection or a search hit. */
+sealed interface TracklistOrigin {
+    data class Collection(val recordId: Long) : TracklistOrigin
+    data class Search(val kind: HitKind, val id: Long) : TracklistOrigin
+}
+
 @Composable
 fun TracklistScreen(
-    recordId: Long,
+    origin: TracklistOrigin,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: TracklistViewModel = vsViewModel { locator, handle ->
-        TracklistViewModel(recordId, locator.collectionRepository, locator.scrobbleRepository, locator.settingsRepository)
+        val source = when (origin) {
+            is TracklistOrigin.Collection -> CollectionTracklistSource(origin.recordId, locator.collectionRepository)
+            is TracklistOrigin.Search -> SearchTracklistSource(origin.kind, origin.id, locator.searchRepository)
+        }
+        TracklistViewModel(source, locator.scrobbleRepository, locator.settingsRepository)
     },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -120,7 +134,15 @@ fun TracklistScreen(
                         }
                     }
                     Spacer(Modifier.height(16.dp))
+                }
 
+                if (state.loading) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = Space.s6), contentAlignment = Alignment.Center) {
+                        VsSpinner(size = 28.dp)
+                    }
+                } else if (state.tracksMissing) {
+                    TracksMissing(limitReached = state.limitReached, onRetry = viewModel::retry)
+                } else if (record != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -140,18 +162,23 @@ fun TracklistScreen(
                     }
                     Spacer(Modifier.height(Space.s2))
 
+                    var firstOfSide = 0
                     record.sides.forEach { side ->
-                        SideHeader(side = side, allSelected = side.tracks.all { it.position in state.selected }, onToggle = { viewModel.toggleSide(side) })
-                        side.tracks.forEach { track ->
+                        val indices = firstOfSide until firstOfSide + side.tracks.size
+                        firstOfSide += side.tracks.size
+                        SideHeader(side = side, allSelected = indices.all { it in state.selected }, onToggle = { viewModel.toggle(indices) })
+                        side.tracks.zip(indices).forEach { (track, index) ->
                             TrackRow(
                                 track = track,
-                                selected = track.position in state.selected,
-                                onToggle = { viewModel.toggleTrack(track.position) },
+                                selected = index in state.selected,
+                                onToggle = { viewModel.toggle(listOf(index)) },
                             )
                         }
                     }
+                }
+                if (!state.loading) {
                     Spacer(Modifier.height(Space.s3))
-                    DiscogsLink(recordId = record.id)
+                    DiscogsLink(url = viewModel.discogsUrl)
                     Spacer(Modifier.height(Space.s4))
                 }
             }
@@ -173,7 +200,7 @@ private fun TracklistAppBar(onBack: () -> Unit, onOpenSettings: () -> Unit) {
             modifier = Modifier.padding(start = 6.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            VsIconButton(onClick = onBack, bordered = false, size = 46.dp, contentDescription = "Zurück zur Sammlung") {
+            VsIconButton(onClick = onBack, bordered = false, size = 46.dp, contentDescription = tr("Zurück", "Back")) {
                 Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = VsFg, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.weight(1f))
@@ -185,10 +212,30 @@ private fun TracklistAppBar(onBack: () -> Unit, onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun DiscogsLink(recordId: Long) {
+private fun TracksMissing(limitReached: Boolean, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = Space.s6),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = if (limitReached) {
+                tr("Discogs braucht kurz Pause. Versuch es gleich noch einmal.", "Discogs needs a short break. Try again in a moment.")
+            } else {
+                tr("Keine Trackliste gefunden", "No tracklist found")
+            },
+            style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp, color = VsFg),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(Space.s4))
+        VsButton(text = tr("Erneut versuchen", "Try again"), onClick = onRetry, fillMaxWidth = false)
+    }
+}
+
+@Composable
+private fun DiscogsLink(url: String) {
     val uriHandler = LocalUriHandler.current
     Surface(
-        onClick = { uriHandler.openUri("https://www.discogs.com/release/$recordId") },
+        onClick = { uriHandler.openUri(url) },
         color = Color.Transparent,
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth(),

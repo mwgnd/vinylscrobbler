@@ -67,6 +67,24 @@ fun List<Record>.toEntities(): Pair<List<RecordEntity>, List<TrackEntity>> {
     return records to tracks
 }
 
+/** Null for the stand-in images Discogs sends when a record has no cover. */
+internal fun String?.usableCover(): String? = this?.takeIf { url ->
+    url.isNotBlank() && NO_COVER.none { url.contains(it, ignoreCase = true) }
+}
+
+private val NO_COVER = listOf("placeholder", "spacer.gif")
+
+/** An album or pressing with its tracklist, as opened from the search. */
+fun DiscogsRelease.toRecord(): Record = RecordEntity(
+    id = id,
+    title = title,
+    artist = artists.firstOrNull()?.name.orEmpty(),
+    coverUrl = images.firstOrNull()?.uri.usableCover(),
+    catalogNumber = null,
+    format = null,
+    coverStyle = 0,
+).toDomain(toTrackEntities(id))
+
 fun DiscogsCollectionItem.toRecord(): Record {
     val info = basicInformation
     val artist = info.artists.firstOrNull()?.name.orEmpty()
@@ -79,12 +97,11 @@ fun DiscogsCollectionItem.toRecord(): Record {
     val format = info.formats.firstOrNull()?.let { f ->
         if (f.descriptions.isNotEmpty()) f.descriptions.joinToString(" · ") else f.name
     }
-    val cover = info.coverImage?.takeIf { it.isNotBlank() && !it.contains("placeholder", ignoreCase = true) }
     return Record(
         id = id,
         title = info.title,
         artist = artist,
-        coverUrl = cover,
+        coverUrl = info.coverImage.usableCover(),
         catalogNumber = catalog,
         format = format,
         sides = emptyList(),

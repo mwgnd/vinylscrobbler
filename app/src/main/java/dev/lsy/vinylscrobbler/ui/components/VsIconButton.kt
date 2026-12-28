@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lsy.vinylscrobbler.ui.theme.Motion
@@ -44,7 +46,10 @@ fun VsIconButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.size(size).scale(scale),
+        modifier = modifier
+            .size(size)
+            .scale(scale)
+            .semantics { contentDescription?.let { this.contentDescription = it } },
         shape = CircleShape,
         color = if (bordered) VsSurface else Color.Transparent,
         contentColor = if (enabled) VsFg2 else VsFg2.copy(alpha = 0.4f),

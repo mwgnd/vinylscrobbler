@@ -32,7 +32,7 @@ import dev.lsy.vinylscrobbler.i18n.LanguagePref
 import dev.lsy.vinylscrobbler.i18n.LocalLang
 import dev.lsy.vinylscrobbler.i18n.CurrentLang
 import dev.lsy.vinylscrobbler.ui.nav.AppNavHost
-import dev.lsy.vinylscrobbler.ui.nav.Routes
+import dev.lsy.vinylscrobbler.ui.nav.startRoute
 import dev.lsy.vinylscrobbler.ui.screens.PaywallScreen
 import dev.lsy.vinylscrobbler.ui.theme.VinylTheme
 import kotlinx.coroutines.Dispatchers
@@ -68,8 +68,9 @@ class MainActivity : ComponentActivity() {
                     val discogs = locator.settingsRepository.discogsAccount.first()
                     val lastFm = locator.settingsRepository.lastFmAccount.first()
                     val demo = locator.settingsRepository.demoMode.first()
+                    val withoutDiscogs = locator.settingsRepository.withoutDiscogs.first()
                     Startup(
-                        startDestination = if ((discogs != null && lastFm != null) || demo) Routes.COLLECTION else Routes.CONNECT,
+                        startDestination = startRoute(discogs != null, lastFm != null, demo, withoutDiscogs),
                         trialStart = locator.settings.trialStartMillis.first(),
                         ownedSku = locator.settings.ownedSku.first(),
                     )

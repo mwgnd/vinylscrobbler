@@ -15,13 +15,17 @@ import dev.lsy.vinylscrobbler.data.entitlement.Entitlement
 import dev.lsy.vinylscrobbler.data.log.ActivityLog
 import dev.lsy.vinylscrobbler.data.prefs.SettingsStore
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsApi
+import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsKeyInterceptor
 import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsOAuthClient
+import dev.lsy.vinylscrobbler.data.remote.discogs.DiscogsSearchApi
 import dev.lsy.vinylscrobbler.data.remote.discogs.OAuth1Interceptor
 import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmApi
 import dev.lsy.vinylscrobbler.data.remote.lastfm.LastFmClient
 import dev.lsy.vinylscrobbler.data.repository.AccountsRepository
 import dev.lsy.vinylscrobbler.data.repository.CollectionRepository
+import dev.lsy.vinylscrobbler.data.repository.RecordSearch
 import dev.lsy.vinylscrobbler.data.repository.ScrobbleRepository
+import dev.lsy.vinylscrobbler.data.repository.SearchRepository
 import dev.lsy.vinylscrobbler.data.repository.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +33,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -78,6 +83,7 @@ class ServiceLocator(context: Context) {
     val demoMode: Boolean = discogsApi == null || lastFmClient == null
 
     val collectionRepository = CollectionRepository(database.collectionDao(), discogsApi, settings)
+    val searchRepository: RecordSearch = SearchRepository(if (Config.hasDiscogsKeys) buildDiscogsSearchApi() else null)
     val accountsRepository = AccountsRepository(discogsApi, lastFmClient, settings)
     val scrobbleRepository = ScrobbleRepository(lastFmClient, settings, database.scrobbleDao())
     val settingsRepository = SettingsRepository(appContext, settings)
@@ -93,14 +99,18 @@ class ServiceLocator(context: Context) {
             // before the cache collector above has emitted.
             tokenProvider = { settings.cachedDiscogsToken ?: runBlocking { settings.discogsToken.first() } },
         )
-        val client = baseHttp.newBuilder().addInterceptor(oauth).build()
-        return Retrofit.Builder()
-            .baseUrl("https://api.discogs.com/")
-            .client(client)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(DiscogsApi::class.java)
+        return discogsRetrofit(oauth).create(DiscogsApi::class.java)
     }
+
+    private fun buildDiscogsSearchApi(): DiscogsSearchApi =
+        discogsRetrofit(DiscogsKeyInterceptor(Config.discogsConsumerKey, Config.discogsConsumerSecret))
+            .create(DiscogsSearchApi::class.java)
+
+    private fun discogsRetrofit(auth: Interceptor): Retrofit = Retrofit.Builder()
+        .baseUrl("https://api.discogs.com/")
+        .client(baseHttp.newBuilder().addInterceptor(auth).build())
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
 
     private fun buildLastFmClient(): LastFmClient {
         val api = Retrofit.Builder()

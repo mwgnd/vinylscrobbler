@@ -170,12 +170,15 @@ class SettingsViewModel(
         if (_state.value.connectingDiscogs || _state.value.discogs != null) return
         _state.update { it.copy(connectingDiscogs = true) }
         viewModelScope.launch {
-            leaveDemo()
             when (val result = coordinator.startDiscogs()) {
                 is AuthStart.OpenBrowser -> openUrl.emit(result.url)
-                is AuthStart.Failed -> _state.update { it.copy(connectingDiscogs = false, accountError = result.message) }
+                is AuthStart.Failed -> {
+                    _state.update { it.copy(connectingDiscogs = false, accountError = result.message) }
+                    return@launch
+                }
                 AuthStart.CompletedInline -> _state.update { it.copy(connectingDiscogs = false) }
             }
+            exitDemo()
         }
     }
 
@@ -183,12 +186,15 @@ class SettingsViewModel(
         if (_state.value.connectingLastFm || _state.value.lastFm != null) return
         _state.update { it.copy(connectingLastFm = true) }
         viewModelScope.launch {
-            leaveDemo()
             when (val result = coordinator.startLastFm()) {
                 is AuthStart.OpenBrowser -> openUrl.emit(result.url)
-                is AuthStart.Failed -> _state.update { it.copy(connectingLastFm = false, accountError = result.message) }
+                is AuthStart.Failed -> {
+                    _state.update { it.copy(connectingLastFm = false, accountError = result.message) }
+                    return@launch
+                }
                 AuthStart.CompletedInline -> _state.update { it.copy(connectingLastFm = false) }
             }
+            exitDemo()
         }
     }
 
@@ -203,7 +209,11 @@ class SettingsViewModel(
         scrobbleRepository.clearHistory()
     }
 
-    /** Demo banner action: leave the demo and send the user back to the connect screen. */
+    /**
+     * Leaves the demo for the connect screen, on request or because a real sign-in is under way.
+     * Going back to the collection would be a dead end, it is empty now. The connect screen follows
+     * the pending sign-in and offers what is still missing.
+     */
     fun exitDemo() {
         if (!_state.value.demoMode) return
         viewModelScope.launch {

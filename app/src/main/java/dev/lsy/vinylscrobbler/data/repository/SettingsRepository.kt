@@ -33,8 +33,11 @@ class SettingsRepository(
     val discogsAccount = settings.discogsAccount
     val lastFmAccount = settings.lastFmAccount
     val demoMode = settings.demoMode
+    val withoutDiscogs = settings.withoutDiscogs
 
     suspend fun setDemoMode(value: Boolean) = settings.setDemoMode(value)
+
+    suspend fun setWithoutDiscogs(value: Boolean) = settings.setWithoutDiscogs(value)
 
     suspend fun setPreselectAll(value: Boolean) = settings.setPreselectAll(value)
 

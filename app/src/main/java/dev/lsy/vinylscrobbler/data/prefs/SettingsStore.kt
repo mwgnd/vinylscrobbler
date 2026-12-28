@@ -1,6 +1,7 @@
 package dev.lsy.vinylscrobbler.data.prefs
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -21,9 +22,9 @@ import kotlinx.coroutines.flow.onEach
 
 private val Context.dataStore by preferencesDataStore(name = "vinylscrobbler")
 
-class SettingsStore(context: Context) {
+class SettingsStore(private val store: DataStore<Preferences>) {
 
-    private val store = context.dataStore
+    constructor(context: Context) : this(context.dataStore)
 
     private object Keys {
         val DISCOGS_CONNECTED = booleanPreferencesKey("discogs_connected")
@@ -44,6 +45,7 @@ class SettingsStore(context: Context) {
         val PREF_THEME_MODE = stringPreferencesKey("pref_theme_mode")
         val PREF_LANGUAGE = stringPreferencesKey("pref_language")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
+        val WITHOUT_DISCOGS = booleanPreferencesKey("without_discogs")
         val TRIAL_START_MILLIS = longPreferencesKey("trial_start_millis")
         val ENTITLEMENT_SKU = stringPreferencesKey("entitlement_sku")
         val LAST_SYNC_MILLIS = longPreferencesKey("last_sync_millis")
@@ -83,6 +85,11 @@ class SettingsStore(context: Context) {
 
     suspend fun setDemoMode(value: Boolean) = store.edit { it[Keys.DEMO_MODE] = value }
 
+    /** The user looks records up instead of loading a collection. Connecting Discogs ends it. */
+    val withoutDiscogs: Flow<Boolean> = store.data.map { it[Keys.WITHOUT_DISCOGS] == true }
+
+    suspend fun setWithoutDiscogs(value: Boolean) = store.edit { it[Keys.WITHOUT_DISCOGS] = value }
+
     /**
      * Last value seen on [discogsToken]. The OAuth interceptor signs requests from an OkHttp
      * thread and cannot suspend, so it reads this instead of doing a DataStore read per request.
@@ -101,6 +108,7 @@ class SettingsStore(context: Context) {
     suspend fun setDiscogsConnected(account: DiscogsAccount, token: String? = null, tokenSecret: String? = null) {
         store.edit { p ->
             p[Keys.DISCOGS_CONNECTED] = true
+            p.remove(Keys.WITHOUT_DISCOGS)
             p[Keys.DISCOGS_USERNAME] = account.username
             p[Keys.DISCOGS_RECORDS] = account.recordCount
             if (token != null) p[Keys.DISCOGS_TOKEN] = token

@@ -35,9 +35,14 @@ data class ConnectUiState(
     val lastFm: AccountUiState = AccountUiState.Disconnected,
     val syncingCollection: Boolean = false,
     val languagePref: LanguagePref = LanguagePref.SYSTEM,
+    val withoutDiscogs: Boolean = false,
 ) {
-    val bothConnected: Boolean
-        get() = discogs is AccountUiState.Connected && lastFm is AccountUiState.Connected
+    /** The main button leads to the search instead of the collection. */
+    val toSearch: Boolean
+        get() = withoutDiscogs && discogs !is AccountUiState.Connected
+
+    val canContinue: Boolean
+        get() = lastFm is AccountUiState.Connected && (toSearch || discogs is AccountUiState.Connected)
 }
 
 class ConnectViewModel(
@@ -68,8 +73,9 @@ class ConnectViewModel(
         },
         syncing,
         settings.languagePref,
-    ) { discogs, lastFm, sync, pref ->
-        ConnectUiState(discogs = discogs, lastFm = lastFm, syncingCollection = sync, languagePref = pref)
+        settings.withoutDiscogs,
+    ) { discogs, lastFm, sync, pref, without ->
+        ConnectUiState(discogs = discogs, lastFm = lastFm, syncingCollection = sync, languagePref = pref, withoutDiscogs = without)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ConnectUiState())
 
     init {
@@ -130,6 +136,15 @@ class ConnectViewModel(
         viewModelScope.launch { coordinator.cancelDiscogs() }
     }
 
+    /** Only records the choice. Continuing still takes a Last.fm account. */
+    fun useWithoutDiscogs() {
+        discogsTransient.value = AccountUiState.Disconnected
+        viewModelScope.launch {
+            coordinator.cancelDiscogs()
+            settings.setWithoutDiscogs(true)
+        }
+    }
+
     fun connectLastFm() {
         val current = state.value.lastFm
         if (current is AccountUiState.Connecting || current is AccountUiState.Connected) return
@@ -162,13 +177,25 @@ class ConnectViewModel(
     }
 
     fun continueToCollection(onDone: () -> Unit) {
-        if (syncing.value || !state.value.bothConnected) return
+        if (syncing.value || state.value.toSearch || !state.value.canContinue) return
         syncing.value = true
         viewModelScope.launch {
             // Leaving demo before the refresh, so it pulls the real collection and not the
             // sample data the user may have been browsing a moment ago.
             settings.setDemoMode(false)
             collection.refresh()
+            onDone()
+        }
+    }
+
+    fun continueToSearch(onDone: () -> Unit) {
+        if (syncing.value || !state.value.toSearch || !state.value.canContinue) return
+        syncing.value = true
+        viewModelScope.launch {
+            settings.setDemoMode(false)
+            // Sample records or those of a disconnected account must not reappear, should the
+            // user connect Discogs later: the collection only syncs by itself when it is empty.
+            collection.clear()
             onDone()
         }
     }

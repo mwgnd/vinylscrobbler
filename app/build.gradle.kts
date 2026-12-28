@@ -66,6 +66,9 @@ android {
         }
     }
 
+    // View models need a Context to be constructed, not to work: let the Android stubs answer null.
+    testOptions { unitTests.isReturnDefaultValues = true }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
